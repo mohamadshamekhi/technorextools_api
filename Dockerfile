@@ -2,7 +2,7 @@ FROM node:22-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 # openssl + ca-certificates are required by Prisma's query engine.
-RUN apt-get update \
+RUN --network=host apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
   && corepack enable
