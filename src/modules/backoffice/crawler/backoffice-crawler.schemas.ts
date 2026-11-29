@@ -2,7 +2,13 @@ import { z } from 'zod';
 
 const objectIdSchema = z.string().length(24, 'شناسه باید ۲۴ کاراکتر باشد');
 
-export const VALID_SCHEDULES = ['every_30m', 'every_1h', 'every_6h', 'every_12h', 'every_24h'] as const;
+export const VALID_SCHEDULES = [
+  'every_30m',
+  'every_1h',
+  'every_6h',
+  'every_12h',
+  'every_24h',
+] as const;
 
 export const createCrawlerJobSchema = z.object({
   name: z.string().trim().min(1).max(80),

@@ -21,7 +21,11 @@ import {
   type ListRunsQuery,
   type UpdateCrawlerJobInput,
 } from './backoffice-crawler.schemas';
-import { BackofficeCrawlerService, type CrawlerJobView, type CrawlerRunView } from './backoffice-crawler.service';
+import {
+  BackofficeCrawlerService,
+  type CrawlerJobView,
+  type CrawlerRunView,
+} from './backoffice-crawler.service';
 
 /** Admin panel — consumed by `abzar/backoffice`. Path: `/api/v1/backoffice/crawler`. */
 @Controller('backoffice/crawler')
