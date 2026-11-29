@@ -73,6 +73,9 @@ export const PERMISSIONS = [
     description: 'ثبت و ویرایش درآمد، هزینه، حساب‌ها و دسته‌ها',
   },
 
+  // crawler
+  { code: 'crawler.manage', group: 'crawler', description: 'مدیریت و اجرای کرالر موجودی' },
+
   // access control
   { code: 'users.view', group: 'access', description: 'مشاهده کاربران' },
   { code: 'users.manage', group: 'access', description: 'ویرایش کاربر و تخصیص نقش' },

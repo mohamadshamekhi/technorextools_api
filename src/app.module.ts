@@ -37,6 +37,8 @@ import { BackofficeAccountingModule } from './modules/backoffice/accounting/back
 import { SupportModule } from './modules/support/support.module';
 import { AdminLogModule } from './modules/admin-log/admin-log.module';
 import { SweepModule } from './modules/sweep/sweep.module';
+import { CrawlerModule } from './modules/crawler/crawler.module';
+import { BackofficeCrawlerModule } from './modules/backoffice/crawler/backoffice-crawler.module';
 import { MediaModule } from './modules/media/media.module';
 import { PaymentCallbackModule } from './modules/payment/payment-callback.module';
 import { BackofficeOrdersModule } from './modules/backoffice/orders/backoffice-orders.module';
@@ -101,6 +103,7 @@ import { StorefrontRepairsModule } from './modules/storefront/repairs/storefront
     SupportModule,
     AdminLogModule,
     SweepModule,
+    CrawlerModule,
     SmsModule,
     PaymentModule,
     RedisModule,
@@ -149,6 +152,7 @@ import { StorefrontRepairsModule } from './modules/storefront/repairs/storefront
     BackofficeLoyaltyModule,
     BackofficeReportsModule,
     BackofficeAccountingModule,
+    BackofficeCrawlerModule,
     MediaModule,
 
     // Public-site surface (abzar/storefront) — /api/v1/storefront/*

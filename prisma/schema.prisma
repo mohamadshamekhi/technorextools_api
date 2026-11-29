@@ -1245,3 +1245,44 @@ model FinanceTransaction {
   @@index([orderId])
   @@map("finance_transactions")
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Crawler — scheduled availability sync against pumaair.ir
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Defines a recurring sync job. Admin creates/edits via backoffice.
+model CrawlerJob {
+  id         String       @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  /// One of: every_30m | every_1h | every_6h | every_12h | every_24h
+  schedule   String
+  isActive   Boolean      @default(true)
+  lastRunAt  DateTime?
+  /// idle | running | success | failed
+  lastStatus String       @default("idle")
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  runs CrawlerRun[]
+
+  @@map("crawler_jobs")
+}
+
+/// One execution record per job run.
+model CrawlerRun {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  jobId        String     @db.ObjectId
+  job          CrawlerJob @relation(fields: [jobId], references: [id])
+  startedAt    DateTime
+  finishedAt   DateTime?
+  /// running | success | failed
+  status       String     @default("running")
+  checkedCount Int        @default(0)
+  updatedCount Int        @default(0)
+  errorCount   Int        @default(0)
+  /// [{sku, error}]
+  errors       Json?
+
+  @@index([jobId, startedAt])
+  @@map("crawler_runs")
+}
