@@ -131,7 +131,12 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private async runCrawler(): Promise<CrawlerRunResult> {
-    const result: CrawlerRunResult = { checkedCount: 0, updatedCount: 0, errorCount: 0, errors: [] };
+    const result: CrawlerRunResult = {
+      checkedCount: 0,
+      updatedCount: 0,
+      errorCount: 0,
+      errors: [],
+    };
 
     // Fetch all products from pumaair.ir (paginated)
     const sourceProducts = await this.fetchAllSourceProducts();
@@ -163,7 +168,13 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     // Find matching variant by SKU
     const variant = await this.prisma.productVariant.findUnique({
       where: { sku: sp.sku },
-      select: { id: true, stockQty: true, priceOverride: true, productId: true, product: { select: { basePrice: true } } },
+      select: {
+        id: true,
+        stockQty: true,
+        priceOverride: true,
+        productId: true,
+        product: { select: { basePrice: true } },
+      },
     });
     if (!variant) return false;
 
@@ -208,7 +219,8 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
   private toman(prices: SourceProduct['prices']): number | null {
     const raw = prices?.price;
     if (!raw || raw === '0') return null;
-    const value = parseInt(raw, 10) / Math.pow(10, parseInt(prices?.currency_minor_unit ?? '0', 10));
+    const value =
+      parseInt(raw, 10) / Math.pow(10, parseInt(prices?.currency_minor_unit ?? '0', 10));
     const isToman = (prices?.currency_code ?? '').toUpperCase() !== 'IRR';
     return Math.round(isToman ? value : value / 10);
   }
@@ -235,19 +247,26 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     const { default: http } = await import('http');
     return new Promise((resolve, reject) => {
       const mod = url.startsWith('https') ? https : http;
-      const req = mod.get(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } }, (res) => {
-        let body = '';
-        res.on('data', (chunk: string) => (body += chunk));
-        res.on('end', () => {
-          try {
-            resolve(JSON.parse(body) as T);
-          } catch {
-            reject(new Error(`invalid JSON from ${url}`));
-          }
-        });
-      });
+      const req = mod.get(
+        url,
+        { headers: { 'User-Agent': UA, Accept: 'application/json' } },
+        (res) => {
+          let body = '';
+          res.on('data', (chunk: string) => (body += chunk));
+          res.on('end', () => {
+            try {
+              resolve(JSON.parse(body) as T);
+            } catch {
+              reject(new Error(`invalid JSON from ${url}`));
+            }
+          });
+        },
+      );
       req.on('error', reject);
-      req.setTimeout(30_000, () => { req.destroy(); reject(new Error(`timeout: ${url}`)); });
+      req.setTimeout(30_000, () => {
+        req.destroy();
+        reject(new Error(`timeout: ${url}`));
+      });
     });
   }
 

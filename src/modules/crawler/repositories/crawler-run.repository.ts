@@ -19,14 +19,16 @@ export class CrawlerRunRepository {
     skip: number,
     take: number,
   ): Promise<{ items: CrawlerRun[]; total: number }> {
-    return this.prisma.$transaction([
-      this.prisma.crawlerRun.findMany({
-        where: { jobId },
-        orderBy: { startedAt: 'desc' },
-        skip,
-        take,
-      }),
-      this.prisma.crawlerRun.count({ where: { jobId } }),
-    ]).then(([items, total]) => ({ items, total }));
+    return this.prisma
+      .$transaction([
+        this.prisma.crawlerRun.findMany({
+          where: { jobId },
+          orderBy: { startedAt: 'desc' },
+          skip,
+          take,
+        }),
+        this.prisma.crawlerRun.count({ where: { jobId } }),
+      ])
+      .then(([items, total]) => ({ items, total }));
   }
 }
