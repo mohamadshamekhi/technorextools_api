@@ -5,9 +5,7 @@ ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
 # openssl + ca-certificates are required by Prisma's query engine.
-# Use host networking and retry/timeout settings for Debian repositories.
-RUN --network=host \
-    apt-get \
+RUN apt-get \
       -o Acquire::Retries=3 \
       -o Acquire::http::Timeout=30 \
       -o Acquire::https::Timeout=30 \
@@ -40,9 +38,7 @@ COPY . .
 RUN pnpm build
 
 
-# ---- tooling: one-shot `prisma db push` / `prisma db seed` ----
-# Keeps dev dependencies because the seed script runs through ts-node.
-# Never deploy this stage as the application server.
+# ---- tooling ----
 FROM base AS tooling
 
 COPY --from=deps /app/node_modules ./node_modules
@@ -52,7 +48,6 @@ CMD ["sh", "-c", "pnpm prisma:push && pnpm prisma:seed"]
 
 
 # ---- production-only dependencies ----
-# Prisma client is generated via postinstall.
 FROM base AS prod-deps
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml prisma.config.ts ./
