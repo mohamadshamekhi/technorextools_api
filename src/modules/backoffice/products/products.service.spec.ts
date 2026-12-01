@@ -1,3 +1,4 @@
+import type { ProductPriceSyncService } from '../../catalog/product-price-sync.service';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { Product } from '@prisma/client';
 import { MAX_FEATURED_PRODUCTS, ProductsService } from './products.service';
@@ -41,7 +42,7 @@ function make(overrides: Partial<Record<string, jest.Mock>> = {}) {
     countByBrandId: jest.fn().mockResolvedValue(0),
     countFeatured: overrides.countFeatured ?? jest.fn().mockResolvedValue(0),
     countByIds: overrides.countByIds ?? jest.fn().mockResolvedValue(0),
-    paginate: jest.fn().mockResolvedValue({ items: [], total: 0 }),
+    paginate: overrides.paginate ?? jest.fn().mockResolvedValue({ items: [], total: 0 }),
     replaceAttributeValues: jest.fn().mockResolvedValue(undefined),
     replaceRelated: jest.fn().mockResolvedValue(undefined),
     findManyByFilter: overrides.findManyByFilter ?? jest.fn().mockResolvedValue([]),
@@ -84,6 +85,10 @@ function make(overrides: Partial<Record<string, jest.Mock>> = {}) {
   const documents = {
     findByProduct: jest.fn().mockResolvedValue([]),
   } as unknown as ProductDocumentRepository;
+  const priceSync = {
+    syncBasePriceFromVariant: jest.fn().mockResolvedValue(undefined),
+    syncVariantFromBasePrice: jest.fn().mockResolvedValue(undefined),
+  } as unknown as ProductPriceSyncService;
   return {
     service: new ProductsService(
       products,
@@ -93,6 +98,7 @@ function make(overrides: Partial<Record<string, jest.Mock>> = {}) {
       attributeGroups,
       media,
       documents,
+      priceSync,
     ),
     products,
     variants,
@@ -112,6 +118,24 @@ const createInput = {
 };
 
 describe('ProductsService', () => {
+  it('list exposes the effective variant price range, not just basePrice', async () => {
+    const row = { ...productRow(), category: { title: 'ابزار', slug: 'tools' }, brand: null };
+    const { service } = make({
+      paginate: jest.fn().mockResolvedValue({ items: [row], total: 1 }),
+      findManyByProductIds: jest.fn().mockResolvedValue([
+        { id: 'v1', productId: 'p1', priceOverride: 1_200_000, isActive: true },
+        { id: 'v2', productId: 'p1', priceOverride: null, isActive: true },
+        { id: 'v3', productId: 'p1', priceOverride: 50, isActive: false },
+      ]),
+    });
+    const { items } = await service.list({ skip: 0, take: 20 });
+    expect(items[0]).toMatchObject({
+      basePrice: 1_000_000,
+      minPrice: 1_000_000,
+      maxPrice: 1_200_000,
+    });
+  });
+
   it('rejects a create with a duplicate slug', async () => {
     const { service } = make({ findBySlug: jest.fn().mockResolvedValue(productRow()) });
     await expect(service.create(createInput)).rejects.toBeInstanceOf(ConflictException);

@@ -4,7 +4,7 @@ import type { ProductVariantRepository } from '../../catalog/repositories/produc
 function make(paginateResult: { items: unknown[]; total: number } = { items: [], total: 0 }) {
   const paginate = jest.fn().mockResolvedValue(paginateResult);
   const variants = { paginate } as unknown as ProductVariantRepository;
-  return { service: new InventoryService(variants), paginate };
+  return { service: new InventoryService(variants, {} as never), paginate };
 }
 
 describe('InventoryService.list', () => {
