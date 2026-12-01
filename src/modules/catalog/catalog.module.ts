@@ -9,6 +9,8 @@ import { ProductVariantRepository } from './repositories/product-variant.reposit
 import { ProductDocumentRepository } from './repositories/product-document.repository';
 import { ProductQuestionRepository } from './repositories/product-question.repository';
 import { ProductPriceSyncService } from './product-price-sync.service';
+import { PriceLogService } from './price-log.service';
+import { ProductPriceLogRepository } from './repositories/product-price-log.repository';
 
 /**
  * Catalog domain core — repositories shared by the backoffice catalog modules
@@ -28,6 +30,8 @@ import { ProductPriceSyncService } from './product-price-sync.service';
     ProductDocumentRepository,
     ProductQuestionRepository,
     ProductPriceSyncService,
+    PriceLogService,
+    ProductPriceLogRepository,
   ],
   exports: [
     CategoryRepository,
@@ -40,6 +44,8 @@ import { ProductPriceSyncService } from './product-price-sync.service';
     ProductDocumentRepository,
     ProductQuestionRepository,
     ProductPriceSyncService,
+    PriceLogService,
+    ProductPriceLogRepository,
   ],
 })
 export class CatalogModule {}

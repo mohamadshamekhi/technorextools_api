@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { Prisma } from '@prisma/client';
 import { ProductVariantRepository } from '../../catalog/repositories/product-variant.repository';
 import { ProductPriceSyncService } from '../../catalog/product-price-sync.service';
+import { PriceLogService } from '../../catalog/price-log.service';
 import type {
   ListVariantsQuery,
   ReplacePriceTiersInput,
@@ -31,6 +32,7 @@ export class InventoryService {
   constructor(
     private readonly variants: ProductVariantRepository,
     private readonly priceSync: ProductPriceSyncService,
+    private readonly priceLog: PriceLogService,
   ) {}
 
   async list(
@@ -61,6 +63,7 @@ export class InventoryService {
   async updateVariant(
     id: string,
     input: UpdateInventoryVariantInput,
+    actorId: string | null = null,
   ): Promise<InventoryVariantView> {
     const variant = await this.variants.findByIdWithProduct(id);
     if (!variant) {
@@ -74,7 +77,18 @@ export class InventoryService {
       ...(weightGrams !== undefined ? { weightGrams: weightGrams ?? null } : {}),
     });
     if (priceOverride !== undefined) {
-      await this.priceSync.syncBasePriceFromVariant(variant.productId);
+      const ctx = { source: 'admin_inventory' as const, actorId };
+      await this.priceLog.record(ctx, [
+        {
+          productId: variant.productId,
+          variantId: id,
+          sku: variant.sku,
+          field: 'priceOverride',
+          oldValue: variant.priceOverride,
+          newValue: priceOverride ?? null,
+        },
+      ]);
+      await this.priceSync.syncBasePriceFromVariant(variant.productId, ctx);
       const fresh = await this.variants.findByIdWithProduct(id);
       if (fresh) return toView(fresh);
     }

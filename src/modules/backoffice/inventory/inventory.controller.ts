@@ -1,4 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Put, Query } from '@nestjs/common';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../../auth/token.types';
 import { RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
 import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe';
 import {
@@ -29,8 +31,9 @@ export class BackofficeInventoryController {
   updateVariant(
     @Param('id') id: string,
     @Body(new ZodValidationPipe(updateInventoryVariantSchema)) body: UpdateInventoryVariantInput,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<InventoryVariantView> {
-    return this.inventory.updateVariant(id, body);
+    return this.inventory.updateVariant(id, body, user.id);
   }
 
   @RequirePermissions('inventory.manage')

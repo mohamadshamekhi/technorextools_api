@@ -1643,6 +1643,41 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "Product Price History",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/products/{{productId}}/price-history?skip=0&take=20",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "products",
+                    "{{productId}}",
+                    "price-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "skip",
+                      "value": "0"
+                    },
+                    {
+                      "key": "take",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "`priceHistoryQuerySchema`. Perm: products.manage. Newest first → `{ items, total, skip, take }`, item = PriceLogView `{ id, createdAt, variantId (null = product basePrice), sku, field: basePrice|priceOverride, oldValue, newValue (Toman, null = unset), source: admin_product|admin_inventory|admin_variant|bulk_update|crawler, sourceLabel, auto (written by single-variant sync), actor: { id, name } | null, crawlerRunId }`. 404 if the product is missing."
+              }
             }
           ]
         },
