@@ -20,6 +20,7 @@ import {
   type ProductFullRow,
   type ProductListRow,
 } from '../../catalog/repositories/product.repository';
+import { ProductPriceSyncService } from '../../catalog/product-price-sync.service';
 import { ProductVariantRepository } from '../../catalog/repositories/product-variant.repository';
 import { AttributeGroupRepository } from '../../catalog/repositories/attribute-group.repository';
 import { CategoryRepository } from '../../catalog/repositories/category.repository';
@@ -52,6 +53,9 @@ export interface ProductCardView {
   title: string;
   slug: string;
   basePrice: number;
+  /** Effective price range (`priceOverride ?? basePrice`) over active variants; basePrice if none. */
+  minPrice: number;
+  maxPrice: number;
   isAmazingDeal: boolean;
   isFeatured: boolean;
   isActive: boolean;
@@ -125,6 +129,7 @@ export class ProductsService {
     private readonly attributeGroups: AttributeGroupRepository,
     private readonly media: MediaRepository,
     private readonly documents: ProductDocumentRepository,
+    private readonly priceSync: ProductPriceSyncService,
   ) {}
 
   async list(
@@ -142,9 +147,21 @@ export class ProductsService {
     if (query.isAmazingDeal !== undefined) and.push({ isAmazingDeal: query.isAmazingDeal });
     if (query.isFeatured !== undefined) and.push({ isFeatured: query.isFeatured });
     const { items, total } = await this.products.paginate({ AND: and }, query.skip, query.take);
-    const mediaByProduct = await this.galleryByProduct(items.map((p) => p.id));
+    const ids = items.map((p) => p.id);
+    const [mediaByProduct, variants] = await Promise.all([
+      this.galleryByProduct(ids),
+      this.variants.findManyByProductIds(ids),
+    ]);
+    const variantsByProduct = new Map<string, ProductVariant[]>();
+    for (const v of variants) {
+      const list = variantsByProduct.get(v.productId);
+      if (list) list.push(v);
+      else variantsByProduct.set(v.productId, [v]);
+    }
     return {
-      items: items.map((p) => toCardView(p, mediaByProduct.get(p.id) ?? [])),
+      items: items.map((p) =>
+        toCardView(p, mediaByProduct.get(p.id) ?? [], variantsByProduct.get(p.id) ?? []),
+      ),
       total,
       skip: query.skip,
       take: query.take,
@@ -223,6 +240,9 @@ export class ProductsService {
         ? { brand: brandId ? { connect: { id: brandId } } : { disconnect: true } }
         : {}),
     });
+    if (input.basePrice !== undefined) {
+      await this.priceSync.syncVariantFromBasePrice(id, input.basePrice);
+    }
     return this.getById(id);
   }
 
@@ -442,6 +462,7 @@ export class ProductsService {
       isActive: input.isActive,
       product: { connect: { id: productId } },
     });
+    await this.priceSync.syncBasePriceFromVariant(productId);
     return toVariantView(variant);
   }
 
@@ -514,12 +535,21 @@ function applyPriceChange(
   return Math.max(0, next);
 }
 
-function toCardView(product: ProductListRow, media: Media[]): ProductCardView {
+function toCardView(
+  product: ProductListRow,
+  media: Media[],
+  variants: ProductVariant[],
+): ProductCardView {
+  const prices = variants
+    .filter((v) => v.isActive)
+    .map((v) => v.priceOverride ?? product.basePrice);
   return {
     id: product.id,
     title: product.title,
     slug: product.slug,
     basePrice: product.basePrice,
+    minPrice: prices.length ? Math.min(...prices) : product.basePrice,
+    maxPrice: prices.length ? Math.max(...prices) : product.basePrice,
     isAmazingDeal: product.isAmazingDeal,
     isFeatured: product.isFeatured,
     isActive: product.isActive,

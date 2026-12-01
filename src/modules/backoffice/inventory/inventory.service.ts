@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { ProductVariantRepository } from '../../catalog/repositories/product-variant.repository';
+import { ProductPriceSyncService } from '../../catalog/product-price-sync.service';
 import type {
   ListVariantsQuery,
   ReplacePriceTiersInput,
@@ -27,7 +28,10 @@ export interface InventoryVariantView {
 
 @Injectable()
 export class InventoryService {
-  constructor(private readonly variants: ProductVariantRepository) {}
+  constructor(
+    private readonly variants: ProductVariantRepository,
+    private readonly priceSync: ProductPriceSyncService,
+  ) {}
 
   async list(
     query: ListVariantsQuery,
@@ -69,6 +73,11 @@ export class InventoryService {
       ...(priceOverride !== undefined ? { priceOverride: priceOverride ?? null } : {}),
       ...(weightGrams !== undefined ? { weightGrams: weightGrams ?? null } : {}),
     });
+    if (priceOverride !== undefined) {
+      await this.priceSync.syncBasePriceFromVariant(variant.productId);
+      const fresh = await this.variants.findByIdWithProduct(id);
+      if (fresh) return toView(fresh);
+    }
     return toView({ ...variant, ...updated });
   }
 

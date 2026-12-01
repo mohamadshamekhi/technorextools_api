@@ -29,3 +29,4 @@ export const listRunsQuerySchema = z.object({
 export type ListRunsQuery = z.infer<typeof listRunsQuerySchema>;
 
 export const jobIdParamSchema = z.object({ id: objectIdSchema });
+export const runIdParamSchema = z.object({ runId: objectIdSchema });
