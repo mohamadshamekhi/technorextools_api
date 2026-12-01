@@ -49,9 +49,9 @@ model Permission {
 }
 
 model RolePermission {
-  id           String @id @default(auto()) @map("_id") @db.ObjectId
-  roleId       String @db.ObjectId
-  permissionId String @db.ObjectId
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  roleId       String     @db.ObjectId
+  permissionId String     @db.ObjectId
   role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
@@ -78,24 +78,24 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  addresses            Address[]
-  refreshTokens        RefreshToken[]
-  carts                Cart[]
-  orders               Order[]
-  comments             Comment[]
-  productQuestions     ProductQuestion[]
-  tickets              Ticket[]
-  ticketMessages       TicketMessage[]
-  wishlist             WishlistItem[]
-  notifications        Notification[]
-  loyaltyTransactions  LoyaltyTransaction[]
-  referralsMade        Referral[]           @relation("referrer")
-  referralReceived     Referral?            @relation("referred")
-  repairRequests       RepairRequest[]
-  discountUsages       DiscountUsage[]
-  adminActions         AdminActionLog[]
-  articles             Article[]
-  orderStatusChanges   OrderStatusHistory[]
+  addresses           Address[]
+  refreshTokens       RefreshToken[]
+  carts               Cart[]
+  orders              Order[]
+  comments            Comment[]
+  productQuestions    ProductQuestion[]
+  tickets             Ticket[]
+  ticketMessages      TicketMessage[]
+  wishlist            WishlistItem[]
+  notifications       Notification[]
+  loyaltyTransactions LoyaltyTransaction[]
+  referralsMade       Referral[]           @relation("referrer")
+  referralReceived    Referral?            @relation("referred")
+  repairRequests      RepairRequest[]
+  discountUsages      DiscountUsage[]
+  adminActions        AdminActionLog[]
+  articles            Article[]
+  orderStatusChanges  OrderStatusHistory[]
 
   @@index([email])
   @@index([roleId])
@@ -167,17 +167,17 @@ model Address {
 
 /// Self-referential, unlimited depth.
 model Category {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  parentId  String?  @db.ObjectId
+  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  parentId  String?    @db.ObjectId
   parent    Category?  @relation("categoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   children  Category[] @relation("categoryTree")
   title     String
-  slug      String   @unique
+  slug      String     @unique
   imageUrl  String?
-  sortOrder Int      @default(0)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  sortOrder Int        @default(0)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
 
   attributeGroups AttributeGroup[]
   products        Product[]
@@ -200,9 +200,9 @@ model AttributeGroup {
 }
 
 model Attribute {
-  id               String            @id @default(auto()) @map("_id") @db.ObjectId
-  attributeGroupId String            @db.ObjectId
-  attributeGroup   AttributeGroup    @relation(fields: [attributeGroupId], references: [id], onDelete: Cascade)
+  id               String             @id @default(auto()) @map("_id") @db.ObjectId
+  attributeGroupId String             @db.ObjectId
+  attributeGroup   AttributeGroup     @relation(fields: [attributeGroupId], references: [id], onDelete: Cascade)
   title            String
   unit             String?
   inputType        AttributeInputType @default(text)
@@ -238,27 +238,27 @@ model Brand {
 }
 
 model Product {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  categoryId    String   @db.ObjectId
-  category      Category @relation(fields: [categoryId], references: [id])
-  brandId       String?  @db.ObjectId
-  brand         Brand?   @relation(fields: [brandId], references: [id])
-  title         String
-  slug          String   @unique
-  shortDesc     String?
-  description   String? // rich text
-  basePrice     Int // Toman, integer
-  isAmazingDeal Boolean  @default(false)
-  isFeatured    Boolean  @default(false)
-  isActive      Boolean  @default(true)
-  deletedAt     DateTime? // soft delete
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id              String                  @id @default(auto()) @map("_id") @db.ObjectId
+  categoryId      String                  @db.ObjectId
+  category        Category                @relation(fields: [categoryId], references: [id])
+  brandId         String?                 @db.ObjectId
+  brand           Brand?                  @relation(fields: [brandId], references: [id])
+  title           String
+  slug            String                  @unique
+  shortDesc       String?
+  description     String? // rich text
+  basePrice       Int // Toman, integer
+  isAmazingDeal   Boolean                 @default(false)
+  isFeatured      Boolean                 @default(false)
+  isActive        Boolean                 @default(true)
+  deletedAt       DateTime? // soft delete
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
   // Exploded-view part list (embedded; numbers match the EXPLODED_VIEW media image).
   // Missing on old documents → Prisma returns [].
-  parts         ProductPart[]
+  parts           ProductPart[]
   // Spec highlights shown as icon cards on the product page (embedded).
-  highlights    ProductHighlight[]
+  highlights      ProductHighlight[]
   // Labelled points on the glTF/GLB model (embedded) — 3D, unlike `parts.hotspot`.
   model3dHotspots ProductModel3dHotspot[]
 
@@ -266,8 +266,8 @@ model Product {
   variants        ProductVariant[]
   comments        Comment[]
   wishlistedBy    WishlistItem[]
-  relatedFrom     RelatedProduct[]        @relation("relatedFrom")
-  relatedTo       RelatedProduct[]        @relation("relatedTo")
+  relatedFrom     RelatedProduct[]         @relation("relatedFrom")
+  relatedTo       RelatedProduct[]         @relation("relatedTo")
   spareParts      SparePartCompatibility[]
   documents       ProductDocument[]
   questions       ProductQuestion[]
@@ -284,7 +284,7 @@ type ProductPart {
   number   Int // part number printed on the exploded view, ≥ 1, unique per product
   name     String
   code     String // e.g. BSD102-P04
-  sellable Boolean @default(false) // storefront shows «سفارش قطعه» when true
+  sellable Boolean             @default(false) // storefront shows «سفارش قطعه» when true
   hotspot  ProductPartHotspot? // position of the number on the exploded-view image
 }
 
@@ -382,11 +382,11 @@ enum ContactMessageStatus {
 }
 
 model NewsletterSubscriber {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  contact      String   @unique // email or Iranian mobile, normalised
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  contact   String   @unique // email or Iranian mobile, normalised
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("newsletter_subscribers")
 }
@@ -418,10 +418,10 @@ model ProductVariant {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
   bundleItems BundleItem[]
-  priceTiers PriceTier[]
+  priceTiers  PriceTier[]
 
   @@index([productId])
   @@map("product_variants")
@@ -502,19 +502,19 @@ model RelatedProduct {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Cart {
-  id           String     @id @default(auto()) @map("_id") @db.ObjectId
-  userId       String?    @db.ObjectId
-  user         User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
-  sessionToken String     @unique
-  status       CartStatus @default(active)
+  id                String     @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String?    @db.ObjectId
+  user              User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionToken      String     @unique
+  status            CartStatus @default(active)
   /// Short-lived checkout mutex — set atomically by `POST /storefront/checkout` so a
   /// double-submit can't place two orders from the same cart.
   checkoutLockUntil DateTime?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
-  items             CartItem[]
-  abandonedCartLog  AbandonedCartLog?
+  items            CartItem[]
+  abandonedCartLog AbandonedCartLog?
 
   @@index([userId])
   @@map("carts")
@@ -528,19 +528,19 @@ enum CartStatus {
 }
 
 model CartItem {
-  id            String         @id @default(auto()) @map("_id") @db.ObjectId
-  cartId        String         @db.ObjectId
-  cart          Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  variantId     String?        @db.ObjectId
+  id            String          @id @default(auto()) @map("_id") @db.ObjectId
+  cartId        String          @db.ObjectId
+  cart          Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variantId     String?         @db.ObjectId
   variant       ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
-  bundleId      String?        @db.ObjectId
-  bundle        Bundle?        @relation(fields: [bundleId], references: [id], onDelete: Cascade)
-  sparePartId   String?        @db.ObjectId
-  sparePart     SparePart?     @relation(fields: [sparePartId], references: [id], onDelete: Cascade)
+  bundleId      String?         @db.ObjectId
+  bundle        Bundle?         @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  sparePartId   String?         @db.ObjectId
+  sparePart     SparePart?      @relation(fields: [sparePartId], references: [id], onDelete: Cascade)
   qty           Int
   reservedUntil DateTime?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
   @@index([cartId])
   @@index([reservedUntil])
@@ -548,20 +548,20 @@ model CartItem {
 }
 
 model Discount {
-  id              String       @id @default(auto()) @map("_id") @db.ObjectId
-  code            String       @unique
+  id              String             @id @default(auto()) @map("_id") @db.ObjectId
+  code            String             @unique
   kind            DiscountKind
   amountType      DiscountAmountType
   value           Int // percent (1-100) or fixed Toman, per amountType
   maxUsageTotal   Int?
   maxUsagePerUser Int?
   minOrderAmount  Int?
-  usedCount       Int          @default(0)
+  usedCount       Int                @default(0)
   startsAt        DateTime?
   endsAt          DateTime?
-  isActive        Boolean      @default(true)
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  isActive        Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
   targets DiscountTarget[]
   orders  Order[]
@@ -617,15 +617,15 @@ model DiscountUsage {
 }
 
 model ShippingMethod {
-  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  id             String           @id @default(auto()) @map("_id") @db.ObjectId
   title          String
   costType       ShippingCostType @default(flat)
   cost           Int // Toman (flat) or per-kg (by_weight)
   freeOverAmount Int?
-  isActive       Boolean  @default(true)
-  sortOrder      Int      @default(0)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  isActive       Boolean          @default(true)
+  sortOrder      Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   orders Order[]
 
@@ -638,29 +638,31 @@ enum ShippingCostType {
 }
 
 model Order {
-  id               String   @id @default(auto()) @map("_id") @db.ObjectId
-  orderNumber      String   @unique
-  userId           String   @db.ObjectId
-  user             User     @relation(fields: [userId], references: [id])
-  addressId        String   @db.ObjectId
-  address          Address  @relation(fields: [addressId], references: [id])
-  discountId       String?  @db.ObjectId
-  discount         Discount? @relation(fields: [discountId], references: [id])
-  shippingMethodId String?  @db.ObjectId
-  shippingMethod   ShippingMethod? @relation(fields: [shippingMethodId], references: [id])
-  /** `code` on the admin-managed `PaymentMethod` (`payment-methods`) — no FK; that table is
-   *  metadata (title/description/isActive) keyed by this same enum, not referenced by id. */
+  id               String            @id @default(auto()) @map("_id") @db.ObjectId
+  orderNumber      String            @unique
+  userId           String            @db.ObjectId
+  user             User              @relation(fields: [userId], references: [id])
+  addressId        String            @db.ObjectId
+  address          Address           @relation(fields: [addressId], references: [id])
+  discountId       String?           @db.ObjectId
+  discount         Discount?         @relation(fields: [discountId], references: [id])
+  shippingMethodId String?           @db.ObjectId
+  shippingMethod   ShippingMethod?   @relation(fields: [shippingMethodId], references: [id])
+  /**
+   * `code` on the admin-managed `PaymentMethod` (`payment-methods`) — no FK; that table is
+   * metadata (title/description/isActive) keyed by this same enum, not referenced by id.
+   */
   paymentMethod    PaymentMethodKind @default(online)
   subtotal         Int
-  discountAmount   Int      @default(0)
-  shippingCost     Int      @default(0)
+  discountAmount   Int               @default(0)
+  shippingCost     Int               @default(0)
   total            Int
-  status           OrderStatus @default(pending_payment)
+  status           OrderStatus       @default(pending_payment)
   /// Shipment info, set by an admin when the order moves to `shipped`.
   carrier          String?
   trackingNumber   String?
-  placedAt         DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  placedAt         DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   items         OrderItem[]
   statusHistory OrderStatusHistory[]
@@ -672,12 +674,14 @@ model Order {
   @@map("orders")
 }
 
-/** Admin-editable metadata for each `PaymentMethodKind`. `code` mirrors
- *  `Order.paymentMethod`'s enum exactly and is `@unique` — create/delete only toggle
- *  *whether* a code currently has a row (at most one each), they can't add a code
- *  checkout doesn't already handle. Two rows are seeded by default. `isActive: false`
- *  and "no row for this code" are both enforced at checkout (`StorefrontCheckoutService`),
- *  not just a panel decoration. */
+/**
+ * Admin-editable metadata for each `PaymentMethodKind`. `code` mirrors
+ * `Order.paymentMethod`'s enum exactly and is `@unique` — create/delete only toggle
+ * *whether* a code currently has a row (at most one each), they can't add a code
+ * checkout doesn't already handle. Two rows are seeded by default. `isActive: false`
+ * and "no row for this code" are both enforced at checkout (`StorefrontCheckoutService`),
+ * not just a panel decoration.
+ */
 model PaymentMethod {
   id          String            @id @default(auto()) @map("_id") @db.ObjectId
   code        PaymentMethodKind @unique
@@ -692,9 +696,13 @@ model PaymentMethod {
 }
 
 enum PaymentMethodKind {
-  /** Settled via `PaymentProvider` (the single configured gateway) at checkout. */
+  /**
+   * Settled via `PaymentProvider` (the single configured gateway) at checkout.
+   */
   online
-  /** Settled manually — admin confirms receipt in the backoffice. */
+  /**
+   * Settled manually — admin confirms receipt in the backoffice.
+   */
   cash
 }
 
@@ -710,15 +718,15 @@ enum OrderStatus {
 }
 
 model OrderItem {
-  id           String  @id @default(auto()) @map("_id") @db.ObjectId
-  orderId      String  @db.ObjectId
-  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  variantId    String? @db.ObjectId
+  id           String          @id @default(auto()) @map("_id") @db.ObjectId
+  orderId      String          @db.ObjectId
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId    String?         @db.ObjectId
   variant      ProductVariant? @relation(fields: [variantId], references: [id])
-  bundleId     String? @db.ObjectId
-  bundle       Bundle? @relation(fields: [bundleId], references: [id])
-  sparePartId  String? @db.ObjectId
-  sparePart    SparePart? @relation(fields: [sparePartId], references: [id])
+  bundleId     String?         @db.ObjectId
+  bundle       Bundle?         @relation(fields: [bundleId], references: [id])
+  sparePartId  String?         @db.ObjectId
+  sparePart    SparePart?      @relation(fields: [sparePartId], references: [id])
   qty          Int
   unitPrice    Int
   /// Purchase cost per unit at checkout (snapshot of variant/part `costPrice`; a bundle sums
@@ -900,14 +908,14 @@ enum TicketStatus {
 }
 
 model TicketMessage {
-  id            String            @id @default(auto()) @map("_id") @db.ObjectId
-  ticketId      String            @db.ObjectId
-  ticket        Ticket            @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  senderType    TicketSenderType
-  senderUserId  String            @db.ObjectId
-  senderUser    User              @relation(fields: [senderUserId], references: [id])
-  body          String
-  createdAt     DateTime          @default(now())
+  id           String           @id @default(auto()) @map("_id") @db.ObjectId
+  ticketId     String           @db.ObjectId
+  ticket       Ticket           @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderType   TicketSenderType
+  senderUserId String           @db.ObjectId
+  senderUser   User             @relation(fields: [senderUserId], references: [id])
+  body         String
+  createdAt    DateTime         @default(now())
 
   @@index([ticketId])
   @@map("ticket_messages")
@@ -956,14 +964,14 @@ enum NotificationType {
 }
 
 model LoyaltyTransaction {
-  id               String              @id @default(auto()) @map("_id") @db.ObjectId
-  userId           String              @db.ObjectId
-  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String      @id @default(auto()) @map("_id") @db.ObjectId
+  userId           String      @db.ObjectId
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   points           Int // positive = earn, negative = redeem
   type             LoyaltyType
-  referenceOrderId String?             @db.ObjectId
+  referenceOrderId String?     @db.ObjectId
   note             String?
-  createdAt        DateTime            @default(now())
+  createdAt        DateTime    @default(now())
 
   @@index([userId])
   @@map("loyalty_transactions")
@@ -993,26 +1001,26 @@ enum ReferralReward {
 }
 
 model AbandonedCartLog {
-  id         String   @id @default(auto()) @map("_id") @db.ObjectId
-  cartId     String   @unique @db.ObjectId
-  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  cartId     String    @unique @db.ObjectId
+  cart       Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
   notifiedAt DateTime?
-  channel    String   @default("sms")
-  createdAt  DateTime @default(now())
+  channel    String    @default("sms")
+  createdAt  DateTime  @default(now())
 
   @@map("abandoned_cart_logs")
 }
 
 model Warranty {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  orderId      String   @db.ObjectId
-  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderItemId  String   @db.ObjectId
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  orderId      String    @db.ObjectId
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItemId  String    @db.ObjectId
   orderItem    OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
   serialNumber String?
   startsAt     DateTime
   endsAt       DateTime
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
 
   repairRequests RepairRequest[]
 
@@ -1115,14 +1123,14 @@ model Article {
 }
 
 model Branch {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  title           String
-  address         String
-  phone           String
-  workingHours    String?
-  isWholesalePoint Boolean @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  title            String
+  address          String
+  phone            String
+  workingHours     String?
+  isWholesalePoint Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@map("branches")
 }
@@ -1179,19 +1187,19 @@ enum FinanceTxnSource {
 /// A cashbox / bank account / payment gateway whose balance is
 /// `openingBalance + Σ income − Σ expense ± transfers` (non-deleted transactions).
 model FinanceAccount {
-  id             String             @id @default(auto()) @map("_id") @db.ObjectId
-  title          String
-  kind           FinanceAccountKind
+  id                 String             @id @default(auto()) @map("_id") @db.ObjectId
+  title              String
+  kind               FinanceAccountKind
   /// Free text, e.g. card / sheba number shown to admins only.
-  accountNumber  String?
-  openingBalance Int                @default(0) // Toman
+  accountNumber      String?
+  openingBalance     Int                @default(0) // Toman
   /// Paid orders with this payment method post their sales income here. At most one
   /// account per code (enforced in the service — a nullable @unique breaks on Mongo).
   salesPaymentMethod PaymentMethodKind?
-  isActive       Boolean            @default(true)
-  sortOrder      Int                @default(0)
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  isActive           Boolean            @default(true)
+  sortOrder          Int                @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   @@map("finance_accounts")
 }
@@ -1199,17 +1207,17 @@ model FinanceAccount {
 /// Income / expense category. `systemKey` marks the categories the API posts to itself
 /// (`sales`, `sales_refund`, `inventory_purchase`) — they can't be deleted or change type.
 model FinanceCategory {
-  id           String         @id @default(auto()) @map("_id") @db.ObjectId
-  title        String
-  type         FinanceTxnType // income | expense (never transfer)
-  systemKey    String?
+  id            String         @id @default(auto()) @map("_id") @db.ObjectId
+  title         String
+  type          FinanceTxnType // income | expense (never transfer)
+  systemKey     String?
   /// false → the money moves (balances) but the P&L ignores it — e.g. buying stock,
   /// whose cost reaches the P&L later as COGS when the goods are sold.
-  affectsProfit Boolean       @default(true)
-  isActive     Boolean        @default(true)
-  sortOrder    Int            @default(0)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  affectsProfit Boolean        @default(true)
+  isActive      Boolean        @default(true)
+  sortOrder     Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([type])
   @@map("finance_categories")
@@ -1252,16 +1260,16 @@ model FinanceTransaction {
 
 /// Defines a recurring sync job. Admin creates/edits via backoffice.
 model CrawlerJob {
-  id         String       @id @default(auto()) @map("_id") @db.ObjectId
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
   name       String
   /// One of: every_30m | every_1h | every_6h | every_12h | every_24h
   schedule   String
-  isActive   Boolean      @default(true)
+  isActive   Boolean   @default(true)
   lastRunAt  DateTime?
   /// idle | running | success | failed
-  lastStatus String       @default("idle")
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  lastStatus String    @default("idle")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   runs CrawlerRun[]
 
@@ -1270,18 +1278,25 @@ model CrawlerJob {
 
 /// One execution record per job run.
 model CrawlerRun {
-  id           String     @id @default(auto()) @map("_id") @db.ObjectId
-  jobId        String     @db.ObjectId
-  job          CrawlerJob @relation(fields: [jobId], references: [id])
-  startedAt    DateTime
-  finishedAt   DateTime?
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
+  jobId         String     @db.ObjectId
+  job           CrawlerJob @relation(fields: [jobId], references: [id])
+  startedAt     DateTime
+  finishedAt    DateTime?
   /// running | success | failed
-  status       String     @default("running")
-  checkedCount Int        @default(0)
-  updatedCount Int        @default(0)
-  errorCount   Int        @default(0)
+  status        String     @default("running")
+  checkedCount  Int        @default(0)
+  updatedCount  Int        @default(0)
+  errorCount    Int        @default(0)
+  /// Source SKUs with no matching variant in our catalog.
+  notFoundCount Int        @default(0)
   /// [{sku, error}]
-  errors       Json?
+  errors        Json?
+  /// Rows actually written: [{sku, variantId, productId, productTitle, sourceUrl,
+  /// oldPrice, newPrice, oldStockQty, newStockQty}]
+  changes       Json?
+  /// [{sku, name, sourceUrl}]
+  notFound      Json?
 
   @@index([jobId, startedAt])
   @@map("crawler_runs")

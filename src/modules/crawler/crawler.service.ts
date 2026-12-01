@@ -1,3 +1,4 @@
+import { ProductPriceSyncService } from '../catalog/product-price-sync.service';
 import {
   Injectable,
   Logger,
@@ -24,12 +25,36 @@ const SCHEDULE_MINUTES: Record<string, number> = {
   every_24h: 1440,
 };
 
+export type CrawlerChange = {
+  sku: string;
+  variantId: string;
+  productId: string;
+  productTitle: string;
+  sourceUrl: string | null;
+  /** Effective price before/after (`priceOverride ?? basePrice`), Toman. */
+  oldPrice: number;
+  newPrice: number;
+  oldStockQty: number;
+  newStockQty: number;
+};
+
+export type CrawlerNotFound = {
+  sku: string;
+  name: string | null;
+  sourceUrl: string | null;
+};
+
 export interface CrawlerRunResult {
   checkedCount: number;
   updatedCount: number;
   errorCount: number;
   errors: Array<{ sku: string; error: string }>;
+  changes: CrawlerChange[];
+  notFound: CrawlerNotFound[];
 }
+
+type SyncOutcome =
+  { kind: 'unchanged' } | { kind: 'not_found' } | { kind: 'updated'; change: CrawlerChange };
 
 @Injectable()
 export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -41,6 +66,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly jobs: CrawlerJobRepository,
     private readonly runs: CrawlerRunRepository,
     private readonly prisma: PrismaService,
+    private readonly priceSync: ProductPriceSyncService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -107,7 +133,10 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
         checkedCount: result.checkedCount,
         updatedCount: result.updatedCount,
         errorCount: result.errorCount,
+        notFoundCount: result.notFound.length,
         errors: result.errors.length ? result.errors : undefined,
+        changes: result.changes.length ? result.changes : undefined,
+        notFound: result.notFound.length ? result.notFound : undefined,
       });
       await this.jobs.update(jobId, {
         lastRunAt: new Date(),
@@ -136,6 +165,8 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
       updatedCount: 0,
       errorCount: 0,
       errors: [],
+      changes: [],
+      notFound: [],
     };
 
     // Fetch all products from pumaair.ir (paginated)
@@ -146,8 +177,17 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
       if (!sp.sku) continue;
       result.checkedCount++;
       try {
-        const updated = await this.syncProduct(sp);
-        if (updated) result.updatedCount++;
+        const outcome = await this.syncProduct(sp);
+        if (outcome.kind === 'updated') {
+          result.updatedCount++;
+          result.changes.push(outcome.change);
+        } else if (outcome.kind === 'not_found') {
+          result.notFound.push({
+            sku: sp.sku,
+            name: sp.name ?? null,
+            sourceUrl: sp.permalink ?? null,
+          });
+        }
       } catch (err: unknown) {
         result.errorCount++;
         result.errors.push({
@@ -159,8 +199,8 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     return result;
   }
 
-  /** Returns true if any DB row was changed. */
-  private async syncProduct(sp: SourceProduct): Promise<boolean> {
+  /** Syncs one source product onto its variant and reports what changed. */
+  private async syncProduct(sp: SourceProduct): Promise<SyncOutcome> {
     const inStock = sp.is_in_stock;
     const price = this.toman(sp.prices);
     const isContactUs = !inStock || price === null;
@@ -173,10 +213,10 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
         stockQty: true,
         priceOverride: true,
         productId: true,
-        product: { select: { basePrice: true } },
+        product: { select: { basePrice: true, title: true } },
       },
     });
-    if (!variant) return false;
+    if (!variant) return { kind: 'not_found' };
 
     const newStockQty = isContactUs ? 1 : 2;
     const stockChanged = variant.stockQty !== newStockQty;
@@ -197,7 +237,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
       }
     }
 
-    if (!stockChanged && !priceChanged) return false;
+    if (!stockChanged && !priceChanged) return { kind: 'unchanged' };
 
     // Update variant (stockQty + optionally priceOverride)
     await this.prisma.productVariant.update({
@@ -212,8 +252,26 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
         data: { basePrice: price },
       });
     }
+    // Single-variant product: keep basePrice equal to the variant's price.
+    if (priceChanged) {
+      await this.priceSync.syncBasePriceFromVariant(variant.productId);
+    }
 
-    return true;
+    const oldPrice = variant.priceOverride ?? variant.product.basePrice;
+    return {
+      kind: 'updated',
+      change: {
+        sku: sp.sku,
+        variantId: variant.id,
+        productId: variant.productId,
+        productTitle: variant.product.title,
+        sourceUrl: sp.permalink ?? null,
+        oldPrice,
+        newPrice: priceChanged && price !== null ? price : oldPrice,
+        oldStockQty: variant.stockQty,
+        newStockQty,
+      },
+    };
   }
 
   private toman(prices: SourceProduct['prices']): number | null {
@@ -277,6 +335,8 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
 
 interface SourceProduct {
   sku: string;
+  name?: string;
+  permalink?: string;
   is_in_stock: boolean;
   prices: {
     price: string;

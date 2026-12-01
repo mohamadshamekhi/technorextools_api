@@ -15,6 +15,7 @@ import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe';
 import {
   createCrawlerJobSchema,
   jobIdParamSchema,
+  runIdParamSchema,
   listRunsQuerySchema,
   updateCrawlerJobSchema,
   type CreateCrawlerJobInput,
@@ -24,6 +25,7 @@ import {
 import {
   BackofficeCrawlerService,
   type CrawlerJobView,
+  type CrawlerRunDetailView,
   type CrawlerRunView,
 } from './backoffice-crawler.service';
 
@@ -79,5 +81,13 @@ export class BackofficeCrawlerController {
     @Query(new ZodValidationPipe(listRunsQuerySchema)) query: ListRunsQuery,
   ): Promise<{ items: CrawlerRunView[]; total: number; skip: number; take: number }> {
     return this.service.listRuns(params.id, query);
+  }
+
+  @Get('runs/:runId')
+  @RequirePermissions('crawler.manage')
+  getRun(
+    @Param(new ZodValidationPipe(runIdParamSchema)) params: { runId: string },
+  ): Promise<CrawlerRunDetailView> {
+    return this.service.getRun(params.runId);
   }
 }

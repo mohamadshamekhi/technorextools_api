@@ -1,8 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { CrawlerJob, CrawlerRun } from '@prisma/client';
+import type { CrawlerJob } from '@prisma/client';
 import { CrawlerService } from '../../crawler/crawler.service';
 import { CrawlerJobRepository } from '../../crawler/repositories/crawler-job.repository';
-import { CrawlerRunRepository } from '../../crawler/repositories/crawler-run.repository';
+import {
+  CrawlerRunRepository,
+  type CrawlerRunSummary,
+} from '../../crawler/repositories/crawler-run.repository';
+import type { CrawlerChange, CrawlerNotFound } from '../../crawler/crawler.service';
 import type {
   CreateCrawlerJobInput,
   ListRunsQuery,
@@ -29,7 +33,17 @@ export interface CrawlerRunView {
   checkedCount: number;
   updatedCount: number;
   errorCount: number;
+  notFoundCount: number;
+  /** checked − updated − notFound − errors. */
+  unchangedCount: number;
+  durationMs: number | null;
   errors: Array<{ sku: string; error: string }> | null;
+}
+
+export interface CrawlerRunDetailView extends CrawlerRunView {
+  jobName: string;
+  changes: CrawlerChange[];
+  notFound: CrawlerNotFound[];
 }
 
 @Injectable()
@@ -81,6 +95,18 @@ export class BackofficeCrawlerService {
     };
   }
 
+  async getRun(runId: string): Promise<CrawlerRunDetailView> {
+    const run = await this.runs.findById(runId);
+    if (!run) throw new NotFoundException('اجرای کرالر یافت نشد');
+    const job = await this.jobs.findById(run.jobId);
+    return {
+      ...this.toRunView(run),
+      jobName: job?.name ?? '—',
+      changes: (run.changes as CrawlerChange[] | null) ?? [],
+      notFound: (run.notFound as CrawlerNotFound[] | null) ?? [],
+    };
+  }
+
   private async ensureExists(id: string): Promise<void> {
     const job = await this.jobs.findById(id);
     if (!job) throw new NotFoundException('کرالر job یافت نشد');
@@ -99,7 +125,7 @@ export class BackofficeCrawlerService {
     };
   }
 
-  private toRunView(run: CrawlerRun): CrawlerRunView {
+  private toRunView(run: CrawlerRunSummary): CrawlerRunView {
     return {
       id: run.id,
       jobId: run.jobId,
@@ -109,6 +135,12 @@ export class BackofficeCrawlerService {
       checkedCount: run.checkedCount,
       updatedCount: run.updatedCount,
       errorCount: run.errorCount,
+      notFoundCount: run.notFoundCount,
+      unchangedCount: Math.max(
+        0,
+        run.checkedCount - run.updatedCount - run.notFoundCount - run.errorCount,
+      ),
+      durationMs: run.finishedAt ? run.finishedAt.getTime() - run.startedAt.getTime() : null,
       errors: run.errors as Array<{ sku: string; error: string }> | null,
     };
   }

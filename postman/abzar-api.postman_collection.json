@@ -4857,6 +4857,44 @@
                   ]
                 },
                 "description": "Paginated run history for a job. Returns {items, total, skip, take}."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const items = pm.response.json().items || [];",
+                      "if (items.length) pm.collectionVariables.set('crawlerRunId', items[0].id);"
+                    ]
+                  }
+                }
+              ],
+              "description": "Paginated run history for a job (`listRunsQuerySchema`). Returns {items, total, skip, take}; item = CrawlerRunView `{ id, jobId, startedAt, finishedAt, status, checkedCount, updatedCount, errorCount, notFoundCount, unchangedCount, durationMs, errors }` (no per-item arrays)."
+            },
+            {
+              "name": "Get Run Detail",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/crawler/runs/{{crawlerRunId}}",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "crawler",
+                    "runs",
+                    "{{crawlerRunId}}"
+                  ]
+                },
+                "description": "`runIdParamSchema`. Perm: crawler.manage. Returns CrawlerRunDetailView = CrawlerRunView + `{ jobName, changes: [{ sku, variantId, productId, productTitle, sourceUrl, oldPrice, newPrice, oldStockQty, newStockQty }], notFound: [{ sku, name, sourceUrl }] }`. Runs recorded before this field existed return empty arrays. 404 if the run is missing."
               }
             },
             {
