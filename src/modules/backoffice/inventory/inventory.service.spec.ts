@@ -26,3 +26,37 @@ describe('InventoryService.list', () => {
     expect(paginate).toHaveBeenCalledWith({}, 0, 20);
   });
 });
+
+describe('InventoryService.updateVariant', () => {
+  it('saves costPrice and logs it to the price history with the actor', async () => {
+    const row = {
+      id: 'v1',
+      productId: 'p1',
+      sku: 'S1',
+      costPrice: 800,
+      priceOverride: null,
+      product: { title: 't', slug: 's', basePrice: 1000 },
+      updatedAt: new Date(),
+    };
+    const variants = {
+      findByIdWithProduct: jest.fn().mockResolvedValue(row),
+      update: jest.fn().mockResolvedValue({ ...row, costPrice: 900 }),
+    } as unknown as ProductVariantRepository;
+    const priceLog = { record: jest.fn().mockResolvedValue(undefined) };
+    const service = new InventoryService(variants, {} as never, priceLog as never);
+
+    await service.updateVariant('v1', { costPrice: 900 }, 'u1');
+
+    expect(variants.update).toHaveBeenCalledWith('v1', { costPrice: 900 });
+    expect(priceLog.record).toHaveBeenCalledWith({ source: 'admin_inventory', actorId: 'u1' }, [
+      {
+        productId: 'p1',
+        variantId: 'v1',
+        sku: 'S1',
+        field: 'costPrice',
+        oldValue: 800,
+        newValue: 900,
+      },
+    ]);
+  });
+});

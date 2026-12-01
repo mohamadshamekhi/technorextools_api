@@ -1645,6 +1645,38 @@
               ]
             },
             {
+              "name": "Bulk Price Update",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"brandIds\": [\n    \"{{brandId}}\"\n  ],\n  \"mode\": \"percent\",\n  \"direction\": \"increase\",\n  \"value\": 10\n}"
+                },
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/products/bulk-price-update",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "products",
+                    "bulk-price-update"
+                  ]
+                },
+                "description": "`bulkUpdatePriceSchema`. Perm: products.manage. Exactly one scope: `brandId` (one brand), `brandIds` (one or more brands — products of any of them), `categoryId`, or `productIds`. `mode: fixed|percent`, `direction: increase|decrease`, `value > 0` (percent decrease ≤ 100). Moves every matched product's `basePrice` and every set variant `priceOverride`; each change is written to the price history. → `{ matchedProducts, updatedVariants }`; 404 if nothing matches."
+              }
+            },
+            {
               "name": "Product Price History",
               "request": {
                 "method": "GET",

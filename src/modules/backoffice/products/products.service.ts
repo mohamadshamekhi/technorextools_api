@@ -58,7 +58,7 @@ export interface PriceLogView {
   /** null = the product's own basePrice */
   variantId: string | null;
   sku: string | null;
-  field: 'basePrice' | 'priceOverride';
+  field: 'basePrice' | 'priceOverride' | 'costPrice';
   oldValue: number | null;
   newValue: number | null;
   source: PriceLogSource;
@@ -462,7 +462,14 @@ export class ProductsService {
     input: BulkUpdatePriceInput,
     actorId: string | null = null,
   ): Promise<BulkPriceUpdateResult> {
-    if (input.brandId) await this.ensureBrandExists(input.brandId);
+    const brandIds = input.brandIds
+      ? [...new Set(input.brandIds)]
+      : input.brandId
+        ? [input.brandId]
+        : null;
+    if (brandIds) {
+      for (const id of brandIds) await this.ensureBrandExists(id);
+    }
     if (input.categoryId) await this.ensureCategoryExists(input.categoryId);
     if (
       input.productIds &&
@@ -473,7 +480,7 @@ export class ProductsService {
 
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
-      ...(input.brandId ? { brandId: input.brandId } : {}),
+      ...(brandIds ? { brandId: { in: brandIds } } : {}),
       ...(input.categoryId ? { categoryId: input.categoryId } : {}),
       ...(input.productIds ? { id: { in: input.productIds } } : {}),
     };
@@ -549,6 +556,14 @@ export class ProductsService {
         oldValue: null,
         newValue: variant.priceOverride,
       },
+      {
+        productId,
+        variantId: variant.id,
+        sku: variant.sku,
+        field: 'costPrice',
+        oldValue: null,
+        newValue: variant.costPrice,
+      },
     ]);
     await this.priceSync.syncBasePriceFromVariant(productId, ctx);
     return toVariantView(variant);
@@ -558,6 +573,7 @@ export class ProductsService {
     productId: string,
     variantId: string,
     input: UpdateProductVariantInput,
+    actorId: string | null = null,
   ): Promise<ProductVariantView> {
     const variant = await this.variants.findById(variantId);
     if (!variant || variant.productId !== productId) {
@@ -573,6 +589,18 @@ export class ProductsService {
       ...(costPrice !== undefined ? { costPrice: costPrice ?? null } : {}),
       ...(weightGrams !== undefined ? { weightGrams: weightGrams ?? null } : {}),
     });
+    if (costPrice !== undefined) {
+      await this.priceLog.record({ source: 'admin_variant', actorId }, [
+        {
+          productId,
+          variantId,
+          sku: updated.sku,
+          field: 'costPrice',
+          oldValue: variant.costPrice,
+          newValue: costPrice ?? null,
+        },
+      ]);
+    }
     return toVariantView(updated);
   }
 

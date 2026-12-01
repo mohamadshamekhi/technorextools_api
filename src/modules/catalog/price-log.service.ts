@@ -15,7 +15,7 @@ export interface PriceChange {
   productId: string;
   variantId?: string | null;
   sku?: string | null;
-  field: 'basePrice' | 'priceOverride';
+  field: 'basePrice' | 'priceOverride' | 'costPrice';
   oldValue: number | null;
   newValue: number | null;
 }
