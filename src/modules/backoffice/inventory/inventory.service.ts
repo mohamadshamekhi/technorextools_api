@@ -76,6 +76,18 @@ export class InventoryService {
       ...(priceOverride !== undefined ? { priceOverride: priceOverride ?? null } : {}),
       ...(weightGrams !== undefined ? { weightGrams: weightGrams ?? null } : {}),
     });
+    if (costPrice !== undefined) {
+      await this.priceLog.record({ source: 'admin_inventory', actorId }, [
+        {
+          productId: variant.productId,
+          variantId: id,
+          sku: variant.sku,
+          field: 'costPrice',
+          oldValue: variant.costPrice,
+          newValue: costPrice ?? null,
+        },
+      ]);
+    }
     if (priceOverride !== undefined) {
       const ctx = { source: 'admin_inventory' as const, actorId };
       await this.priceLog.record(ctx, [

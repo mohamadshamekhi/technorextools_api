@@ -211,7 +211,8 @@ export class BackofficeProductsController {
     @Param('productId') productId: string,
     @Param('variantId') variantId: string,
     @Body(new ZodValidationPipe(updateProductVariantSchema)) body: UpdateProductVariantInput,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<ProductVariantView> {
-    return this.products.updateVariant(productId, variantId, body);
+    return this.products.updateVariant(productId, variantId, body, user.id);
   }
 }

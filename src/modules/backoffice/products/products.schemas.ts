@@ -163,15 +163,17 @@ export type CreateVariantInput = z.infer<typeof createVariantSchema>;
 export const bulkUpdatePriceSchema = z
   .object({
     brandId: objectIdSchema,
+    /** one or more brands — products of any of them */
+    brandIds: z.array(objectIdSchema).min(1).max(200),
     categoryId: objectIdSchema,
     productIds: z.array(objectIdSchema).min(1).max(500),
     mode: z.enum(['fixed', 'percent']),
     direction: z.enum(['increase', 'decrease']),
     value: z.coerce.number().positive('مقدار باید بزرگ‌تر از صفر باشد'),
   })
-  .partial({ brandId: true, categoryId: true, productIds: true })
-  .refine((v) => [v.brandId, v.categoryId, v.productIds].filter(Boolean).length === 1, {
-    message: 'دقیقاً یکی از brandId، categoryId یا productIds باید مشخص شود',
+  .partial({ brandId: true, brandIds: true, categoryId: true, productIds: true })
+  .refine((v) => [v.brandId, v.brandIds, v.categoryId, v.productIds].filter(Boolean).length === 1, {
+    message: 'دقیقاً یکی از brandId، brandIds، categoryId یا productIds باید مشخص شود',
     path: ['brandId'],
   })
   .refine((v) => !(v.mode === 'percent' && v.direction === 'decrease' && v.value > 100), {

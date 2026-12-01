@@ -1,3 +1,4 @@
+import { bulkUpdatePriceSchema } from './products.schemas';
 import type { PriceLogService } from '../../catalog/price-log.service';
 import type { ProductPriceLogRepository } from '../../catalog/repositories/product-price-log.repository';
 import type { UserRepository } from '../../access/repositories/user.repository';
@@ -408,6 +409,31 @@ describe('ProductsService', () => {
       value: 100,
     });
     expect(products.bulkUpdateBasePrices).toHaveBeenCalledWith([{ id: 'p1', basePrice: 0 }]);
+  });
+
+  it('bulk price update over several brands filters by brandId in [...]', async () => {
+    const findManyByFilter = jest.fn().mockResolvedValue([productRow()]);
+    const { service } = make({ findManyByFilter });
+    await service.bulkUpdatePrices({
+      brandIds: ['b1', 'b2', 'b1'],
+      mode: 'fixed',
+      direction: 'increase',
+      value: 1,
+    });
+    expect(findManyByFilter).toHaveBeenCalledWith(
+      expect.objectContaining({ brandId: { in: ['b1', 'b2'] } }),
+    );
+  });
+
+  it('bulk price schema rejects mixing brandIds with another scope', () => {
+    const r = bulkUpdatePriceSchema.safeParse({
+      brandIds: ['507f1f77bcf86cd799439011'],
+      categoryId: '507f1f77bcf86cd799439012',
+      mode: 'fixed',
+      direction: 'increase',
+      value: 1,
+    });
+    expect(r.success).toBe(false);
   });
 
   it('rejects bulk price update when the scope matches nothing', async () => {

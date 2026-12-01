@@ -1309,7 +1309,7 @@ model ProductPriceLog {
   /// null when the product's own `basePrice` changed
   variantId    String?  @db.ObjectId
   sku          String?
-  /// basePrice | priceOverride
+  /// basePrice | priceOverride | costPrice (purchase price)
   field        String
   /// Toman; null = unset (`priceOverride` cleared / didn't exist yet)
   oldValue     Int?
