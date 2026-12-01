@@ -12,10 +12,14 @@ import {
   Query,
 } from '@nestjs/common';
 import { RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../../auth/token.types';
 import type { ProductDocumentView } from '../../catalog/product-extras.view';
 import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe';
 import {
   bulkUpdatePriceSchema,
+  priceHistoryQuerySchema,
+  type PriceHistoryQuery,
   createProductSchema,
   createVariantSchema,
   listProductsQuerySchema,
@@ -48,6 +52,7 @@ import {
   type ProductCardView,
   type ProductDetail,
   type ProductVariantView,
+  type PriceLogView,
 } from './products.service';
 
 /** Admin panel — consumed by `abzar/backoffice`. Path: `/api/v1/backoffice/products`. */
@@ -73,8 +78,9 @@ export class BackofficeProductsController {
   @Post()
   create(
     @Body(new ZodValidationPipe(createProductSchema)) body: CreateProductInput,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<ProductDetail> {
-    return this.products.create(body);
+    return this.products.create(body, user.id);
   }
 
   @RequirePermissions('products.manage')
@@ -82,8 +88,9 @@ export class BackofficeProductsController {
   update(
     @Param('id') id: string,
     @Body(new ZodValidationPipe(updateProductSchema)) body: UpdateProductInput,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<ProductDetail> {
-    return this.products.update(id, body);
+    return this.products.update(id, body, user.id);
   }
 
   @RequirePermissions('products.manage')
@@ -174,8 +181,9 @@ export class BackofficeProductsController {
   @Post('bulk-price-update')
   bulkUpdatePrices(
     @Body(new ZodValidationPipe(bulkUpdatePriceSchema)) body: BulkUpdatePriceInput,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<BulkPriceUpdateResult> {
-    return this.products.bulkUpdatePrices(body);
+    return this.products.bulkUpdatePrices(body, user.id);
   }
 
   @RequirePermissions('products.manage')
@@ -183,8 +191,18 @@ export class BackofficeProductsController {
   createVariant(
     @Param('id') id: string,
     @Body(new ZodValidationPipe(createVariantSchema)) body: CreateVariantInput,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<ProductVariantView> {
-    return this.products.createVariant(id, body);
+    return this.products.createVariant(id, body, user.id);
+  }
+
+  @RequirePermissions('products.manage')
+  @Get(':id/price-history')
+  priceHistory(
+    @Param('id') id: string,
+    @Query(new ZodValidationPipe(priceHistoryQuerySchema)) query: PriceHistoryQuery,
+  ): Promise<{ items: PriceLogView[]; total: number; skip: number; take: number }> {
+    return this.products.priceHistory(id, query);
   }
 
   @RequirePermissions('products.manage')

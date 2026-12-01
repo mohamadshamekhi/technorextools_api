@@ -196,3 +196,9 @@ export const updateProductVariantSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, { message: 'فیلدی برای تغییر ارسال نشده' });
 export type UpdateProductVariantInput = z.infer<typeof updateProductVariantSchema>;
+
+export const priceHistoryQuerySchema = z.object({
+  skip: z.coerce.number().int().min(0).default(0),
+  take: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type PriceHistoryQuery = z.infer<typeof priceHistoryQuerySchema>;

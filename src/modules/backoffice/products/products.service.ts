@@ -21,6 +21,9 @@ import {
   type ProductListRow,
 } from '../../catalog/repositories/product.repository';
 import { ProductPriceSyncService } from '../../catalog/product-price-sync.service';
+import { PriceLogService, type PriceLogSource } from '../../catalog/price-log.service';
+import { ProductPriceLogRepository } from '../../catalog/repositories/product-price-log.repository';
+import { UserRepository } from '../../access/repositories/user.repository';
 import { ProductVariantRepository } from '../../catalog/repositories/product-variant.repository';
 import { AttributeGroupRepository } from '../../catalog/repositories/attribute-group.repository';
 import { CategoryRepository } from '../../catalog/repositories/category.repository';
@@ -37,6 +40,7 @@ import type {
   CreateProductInput,
   CreateVariantInput,
   ListProductsQuery,
+  PriceHistoryQuery,
   ReplaceAttributeValuesInput,
   CreateProductDocumentInput,
   ReplaceHighlightsInput,
@@ -47,6 +51,31 @@ import type {
   UpdateProductInput,
   UpdateProductVariantInput,
 } from './products.schemas';
+
+export interface PriceLogView {
+  id: string;
+  createdAt: string;
+  /** null = the product's own basePrice */
+  variantId: string | null;
+  sku: string | null;
+  field: 'basePrice' | 'priceOverride';
+  oldValue: number | null;
+  newValue: number | null;
+  source: PriceLogSource;
+  sourceLabel: string;
+  /** written by the single-variant price sync as a side effect */
+  auto: boolean;
+  actor: { id: string; name: string | null } | null;
+  crawlerRunId: string | null;
+}
+
+const PRICE_SOURCE_LABELS: Record<PriceLogSource, string> = {
+  admin_product: 'ویرایش محصول',
+  admin_inventory: 'انبار',
+  admin_variant: 'ایجاد واریانت',
+  bulk_update: 'تغییر قیمت گروهی',
+  crawler: 'کرالر',
+};
 
 export interface ProductCardView {
   id: string;
@@ -130,6 +159,9 @@ export class ProductsService {
     private readonly media: MediaRepository,
     private readonly documents: ProductDocumentRepository,
     private readonly priceSync: ProductPriceSyncService,
+    private readonly priceLog: PriceLogService,
+    private readonly priceLogs: ProductPriceLogRepository,
+    private readonly users: UserRepository,
   ) {}
 
   async list(
@@ -195,7 +227,7 @@ export class ProductsService {
     return map;
   }
 
-  async create(input: CreateProductInput): Promise<ProductDetail> {
+  async create(input: CreateProductInput, actorId: string | null = null): Promise<ProductDetail> {
     await this.ensureSlugFree(input.slug);
     await this.ensureCategoryExists(input.categoryId);
     if (input.brandId) {
@@ -210,10 +242,17 @@ export class ProductsService {
       ...(brandId ? { brand: { connect: { id: brandId } } } : {}),
       category: { connect: { id: categoryId } },
     });
+    await this.priceLog.record({ source: 'admin_product', actorId }, [
+      { productId: product.id, field: 'basePrice', oldValue: null, newValue: product.basePrice },
+    ]);
     return this.getById(product.id);
   }
 
-  async update(id: string, input: UpdateProductInput): Promise<ProductDetail> {
+  async update(
+    id: string,
+    input: UpdateProductInput,
+    actorId: string | null = null,
+  ): Promise<ProductDetail> {
     const product = await this.products.findById(id);
     if (!product) {
       throw new NotFoundException('محصول یافت نشد');
@@ -241,7 +280,16 @@ export class ProductsService {
         : {}),
     });
     if (input.basePrice !== undefined) {
-      await this.priceSync.syncVariantFromBasePrice(id, input.basePrice);
+      const ctx = { source: 'admin_product' as const, actorId };
+      await this.priceLog.record(ctx, [
+        {
+          productId: id,
+          field: 'basePrice',
+          oldValue: product.basePrice,
+          newValue: input.basePrice,
+        },
+      ]);
+      await this.priceSync.syncVariantFromBasePrice(id, input.basePrice, ctx);
     }
     return this.getById(id);
   }
@@ -410,7 +458,10 @@ export class ProductsService {
    * variants have no fallback of their own, so a product with no override-free variant left
    * unchanged would silently keep selling at the old price.
    */
-  async bulkUpdatePrices(input: BulkUpdatePriceInput): Promise<BulkPriceUpdateResult> {
+  async bulkUpdatePrices(
+    input: BulkUpdatePriceInput,
+    actorId: string | null = null,
+  ): Promise<BulkPriceUpdateResult> {
     if (input.brandId) await this.ensureBrandExists(input.brandId);
     if (input.categoryId) await this.ensureCategoryExists(input.categoryId);
     if (
@@ -443,10 +494,36 @@ export class ProductsService {
     await this.products.bulkUpdateBasePrices(productUpdates);
     await this.variants.bulkUpdatePriceOverrides(variantUpdates);
 
+    const oldBase = new Map(products.map((p) => [p.id, p.basePrice]));
+    const oldVariant = new Map(variants.map((v) => [v.id, v]));
+    await this.priceLog.record({ source: 'bulk_update', actorId }, [
+      ...productUpdates.map((u) => ({
+        productId: u.id,
+        field: 'basePrice' as const,
+        oldValue: oldBase.get(u.id) ?? null,
+        newValue: u.basePrice,
+      })),
+      ...variantUpdates.map((u) => {
+        const v = oldVariant.get(u.id);
+        return {
+          productId: v?.productId ?? '',
+          variantId: u.id,
+          sku: v?.sku ?? null,
+          field: 'priceOverride' as const,
+          oldValue: v?.priceOverride ?? null,
+          newValue: u.priceOverride,
+        };
+      }),
+    ]);
+
     return { matchedProducts: productUpdates.length, updatedVariants: variantUpdates.length };
   }
 
-  async createVariant(productId: string, input: CreateVariantInput): Promise<ProductVariantView> {
+  async createVariant(
+    productId: string,
+    input: CreateVariantInput,
+    actorId: string | null = null,
+  ): Promise<ProductVariantView> {
     const product = await this.products.findById(productId);
     if (!product) {
       throw new NotFoundException('محصول یافت نشد');
@@ -462,7 +539,18 @@ export class ProductsService {
       isActive: input.isActive,
       product: { connect: { id: productId } },
     });
-    await this.priceSync.syncBasePriceFromVariant(productId);
+    const ctx = { source: 'admin_variant' as const, actorId };
+    await this.priceLog.record(ctx, [
+      {
+        productId,
+        variantId: variant.id,
+        sku: variant.sku,
+        field: 'priceOverride',
+        oldValue: null,
+        newValue: variant.priceOverride,
+      },
+    ]);
+    await this.priceSync.syncBasePriceFromVariant(productId, ctx);
     return toVariantView(variant);
   }
 
@@ -486,6 +574,42 @@ export class ProductsService {
       ...(weightGrams !== undefined ? { weightGrams: weightGrams ?? null } : {}),
     });
     return toVariantView(updated);
+  }
+
+  async priceHistory(
+    productId: string,
+    query: PriceHistoryQuery,
+  ): Promise<{ items: PriceLogView[]; total: number; skip: number; take: number }> {
+    if (!(await this.products.findById(productId))) {
+      throw new NotFoundException('محصول یافت نشد');
+    }
+    const { items, total } = await this.priceLogs.listByProduct(productId, query.skip, query.take);
+    const actorIds = [...new Set(items.map((i) => i.actorId).filter((x): x is string => !!x))];
+    const actors = new Map((await this.users.findManyByIds(actorIds)).map((u) => [u.id, u]));
+    return {
+      items: items.map((l) => {
+        const actor = l.actorId ? actors.get(l.actorId) : undefined;
+        return {
+          id: l.id,
+          createdAt: l.createdAt.toISOString(),
+          variantId: l.variantId,
+          sku: l.sku,
+          field: l.field as PriceLogView['field'],
+          oldValue: l.oldValue,
+          newValue: l.newValue,
+          source: l.source as PriceLogSource,
+          sourceLabel: PRICE_SOURCE_LABELS[l.source as PriceLogSource] ?? l.source,
+          auto: l.auto,
+          actor: l.actorId
+            ? { id: l.actorId, name: actor?.fullName ?? actor?.mobile ?? null }
+            : null,
+          crawlerRunId: l.crawlerRunId,
+        };
+      }),
+      total,
+      skip: query.skip,
+      take: query.take,
+    };
   }
 
   private async ensureSlugFree(slug: string): Promise<void> {

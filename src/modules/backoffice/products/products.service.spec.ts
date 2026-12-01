@@ -1,3 +1,6 @@
+import type { PriceLogService } from '../../catalog/price-log.service';
+import type { ProductPriceLogRepository } from '../../catalog/repositories/product-price-log.repository';
+import type { UserRepository } from '../../access/repositories/user.repository';
 import type { ProductPriceSyncService } from '../../catalog/product-price-sync.service';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { Product } from '@prisma/client';
@@ -85,6 +88,13 @@ function make(overrides: Partial<Record<string, jest.Mock>> = {}) {
   const documents = {
     findByProduct: jest.fn().mockResolvedValue([]),
   } as unknown as ProductDocumentRepository;
+  const priceLog = { record: jest.fn().mockResolvedValue(undefined) };
+  const priceLogs = {
+    listByProduct: overrides.listByProduct ?? jest.fn().mockResolvedValue({ items: [], total: 0 }),
+  } as unknown as ProductPriceLogRepository;
+  const users = {
+    findManyByIds: jest.fn().mockResolvedValue([{ id: 'u1', fullName: 'مدیر', mobile: '0912' }]),
+  } as unknown as UserRepository;
   const priceSync = {
     syncBasePriceFromVariant: jest.fn().mockResolvedValue(undefined),
     syncVariantFromBasePrice: jest.fn().mockResolvedValue(undefined),
@@ -99,7 +109,11 @@ function make(overrides: Partial<Record<string, jest.Mock>> = {}) {
       media,
       documents,
       priceSync,
+      priceLog as unknown as PriceLogService,
+      priceLogs,
+      users,
     ),
+    priceLog,
     products,
     variants,
   };
@@ -133,6 +147,70 @@ describe('ProductsService', () => {
       basePrice: 1_000_000,
       minPrice: 1_000_000,
       maxPrice: 1_200_000,
+    });
+  });
+
+  it('logs a basePrice edit with the acting admin', async () => {
+    const { service, priceLog } = make({
+      findByIdFull: jest.fn().mockResolvedValue(null),
+    });
+    await service.update('p1', { basePrice: 1_200_000 }, 'u1').catch(() => undefined);
+    expect(priceLog.record).toHaveBeenCalledWith({ source: 'admin_product', actorId: 'u1' }, [
+      { productId: 'p1', field: 'basePrice', oldValue: 1_000_000, newValue: 1_200_000 },
+    ]);
+  });
+
+  it('bulk price update logs every product and variant change', async () => {
+    const { service, priceLog } = make({
+      findManyByFilter: jest.fn().mockResolvedValue([productRow()]),
+      findManyByProductIds: jest
+        .fn()
+        .mockResolvedValue([{ id: 'v1', productId: 'p1', sku: 'S1', priceOverride: 500 }]),
+    });
+    await service.bulkUpdatePrices(
+      { mode: 'fixed', direction: 'increase', value: 100, brandId: 'b1' },
+      'u1',
+    );
+    expect(priceLog.record).toHaveBeenCalledWith({ source: 'bulk_update', actorId: 'u1' }, [
+      { productId: 'p1', field: 'basePrice', oldValue: 1_000_000, newValue: 1_000_100 },
+      {
+        productId: 'p1',
+        variantId: 'v1',
+        sku: 'S1',
+        field: 'priceOverride',
+        oldValue: 500,
+        newValue: 600,
+      },
+    ]);
+  });
+
+  it('price history resolves the actor name and source label', async () => {
+    const { service } = make({
+      listByProduct: jest.fn().mockResolvedValue({
+        total: 1,
+        items: [
+          {
+            id: 'l1',
+            productId: 'p1',
+            variantId: null,
+            sku: null,
+            field: 'basePrice',
+            oldValue: 100,
+            newValue: 120,
+            source: 'admin_inventory',
+            auto: true,
+            actorId: 'u1',
+            crawlerRunId: null,
+            createdAt: new Date('2026-12-01T00:00:00Z'),
+          },
+        ],
+      }),
+    });
+    const res = await service.priceHistory('p1', { skip: 0, take: 20 });
+    expect(res.items[0]).toMatchObject({
+      sourceLabel: 'انبار',
+      auto: true,
+      actor: { id: 'u1', name: 'مدیر' },
     });
   });
 

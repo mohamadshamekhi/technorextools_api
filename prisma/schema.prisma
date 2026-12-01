@@ -1301,3 +1301,27 @@ model CrawlerRun {
   @@index([jobId, startedAt])
   @@map("crawler_runs")
 }
+
+/// Append-only audit trail of every price change on a product or one of its variants.
+model ProductPriceLog {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId    String   @db.ObjectId
+  /// null when the product's own `basePrice` changed
+  variantId    String?  @db.ObjectId
+  sku          String?
+  /// basePrice | priceOverride
+  field        String
+  /// Toman; null = unset (`priceOverride` cleared / didn't exist yet)
+  oldValue     Int?
+  newValue     Int?
+  /// admin_product | admin_inventory | admin_variant | bulk_update | crawler
+  source       String
+  /// true when written by the single-variant price sync, not directly by the source
+  auto         Boolean  @default(false)
+  actorId      String?  @db.ObjectId
+  crawlerRunId String?  @db.ObjectId
+  createdAt    DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@map("product_price_logs")
+}

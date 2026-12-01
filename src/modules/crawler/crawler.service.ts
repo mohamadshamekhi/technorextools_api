@@ -1,4 +1,5 @@
 import { ProductPriceSyncService } from '../catalog/product-price-sync.service';
+import { PriceLogService } from '../catalog/price-log.service';
 import {
   Injectable,
   Logger,
@@ -67,6 +68,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly runs: CrawlerRunRepository,
     private readonly prisma: PrismaService,
     private readonly priceSync: ProductPriceSyncService,
+    private readonly priceLog: PriceLogService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -126,7 +128,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     await this.jobs.update(jobId, { lastStatus: 'running' });
 
     try {
-      const result = await this.runCrawler();
+      const result = await this.runCrawler(runId);
       await this.runs.update(runId, {
         finishedAt: new Date(),
         status: 'success',
@@ -159,7 +161,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  private async runCrawler(): Promise<CrawlerRunResult> {
+  private async runCrawler(runId: string): Promise<CrawlerRunResult> {
     const result: CrawlerRunResult = {
       checkedCount: 0,
       updatedCount: 0,
@@ -177,7 +179,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
       if (!sp.sku) continue;
       result.checkedCount++;
       try {
-        const outcome = await this.syncProduct(sp);
+        const outcome = await this.syncProduct(sp, runId);
         if (outcome.kind === 'updated') {
           result.updatedCount++;
           result.changes.push(outcome.change);
@@ -200,7 +202,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** Syncs one source product onto its variant and reports what changed. */
-  private async syncProduct(sp: SourceProduct): Promise<SyncOutcome> {
+  private async syncProduct(sp: SourceProduct, runId: string): Promise<SyncOutcome> {
     const inStock = sp.is_in_stock;
     const price = this.toman(sp.prices);
     const isContactUs = !inStock || price === null;
@@ -252,9 +254,27 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
         data: { basePrice: price },
       });
     }
-    // Single-variant product: keep basePrice equal to the variant's price.
-    if (priceChanged) {
-      await this.priceSync.syncBasePriceFromVariant(variant.productId);
+    const ctx = { source: 'crawler' as const, crawlerRunId: runId };
+    if (priceChanged && price !== null) {
+      await this.priceLog.record(ctx, [
+        variant.priceOverride !== null
+          ? {
+              productId: variant.productId,
+              variantId: variant.id,
+              sku: sp.sku,
+              field: 'priceOverride',
+              oldValue: variant.priceOverride,
+              newValue: price,
+            }
+          : {
+              productId: variant.productId,
+              field: 'basePrice',
+              oldValue: variant.product.basePrice,
+              newValue: price,
+            },
+      ]);
+      // Single-variant product: keep basePrice equal to the variant's price.
+      await this.priceSync.syncBasePriceFromVariant(variant.productId, ctx);
     }
 
     const oldPrice = variant.priceOverride ?? variant.product.basePrice;
