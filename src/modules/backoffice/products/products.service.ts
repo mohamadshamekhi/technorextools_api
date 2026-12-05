@@ -233,9 +233,9 @@ export class ProductsService {
     if (input.brandId) {
       await this.ensureBrandExists(input.brandId);
     }
-    if (input.isFeatured) {
-      await this.ensureFeaturedSlot();
-    }
+    // if (input.isFeatured) {
+    //   await this.ensureFeaturedSlot();
+    // }
     const { brandId, categoryId, ...rest } = input;
     const product = await this.products.create({
       ...rest,
@@ -266,9 +266,9 @@ export class ProductsService {
     if (input.brandId && input.brandId !== product.brandId) {
       await this.ensureBrandExists(input.brandId);
     }
-    if (input.isFeatured && !product.isFeatured) {
-      await this.ensureFeaturedSlot(id);
-    }
+    // if (input.isFeatured && !product.isFeatured) {
+    //   await this.ensureFeaturedSlot(id);
+    // }
     const { brandId, categoryId, ...rest } = input;
     await this.products.update(id, {
       ...rest,
