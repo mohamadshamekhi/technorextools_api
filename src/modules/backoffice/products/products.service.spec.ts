@@ -238,7 +238,10 @@ describe('ProductsService', () => {
     // getById after update throws (findByIdFull → null); we only care that the update went through
     await service.update('p1', { isFeatured: true }).catch(() => undefined);
     expect(countFeatured).not.toHaveBeenCalled();
-    expect(products.update).toHaveBeenCalledWith('p1', expect.objectContaining({ isFeatured: true }));
+    expect(products.update).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ isFeatured: true }),
+    );
   });
 
   it('lets an already-featured product be saved when the hero is full', async () => {
