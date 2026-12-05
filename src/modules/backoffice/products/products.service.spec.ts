@@ -232,13 +232,13 @@ describe('ProductsService', () => {
     );
   });
 
-  it('rejects featuring a product once the hero already has the maximum', async () => {
+  it('does not cap featured products on update (hero limit disabled)', async () => {
     const countFeatured = jest.fn().mockResolvedValue(MAX_FEATURED_PRODUCTS);
-    const { service } = make({ countFeatured });
-    await expect(service.update('p1', { isFeatured: true })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    expect(countFeatured).toHaveBeenCalledWith('p1');
+    const { service, products } = make({ countFeatured });
+    // getById after update throws (findByIdFull → null); we only care that the update went through
+    await service.update('p1', { isFeatured: true }).catch(() => undefined);
+    expect(countFeatured).not.toHaveBeenCalled();
+    expect(products.update).toHaveBeenCalledWith('p1', expect.objectContaining({ isFeatured: true }));
   });
 
   it('lets an already-featured product be saved when the hero is full', async () => {
