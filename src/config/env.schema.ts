@@ -127,6 +127,21 @@ export const envSchema = z.object({
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
 
+  /// Public storefront origin (no trailing slash) — absolute product URLs in
+  /// feeds such as Torob's (`{STOREFRONT_URL}/products/{slug}`).
+  STOREFRONT_URL: z
+    .string()
+    .url()
+    .default('http://localhost:3000')
+    .transform((v) => v.replace(/\/+$/, '')),
+  /// Torob product API: the `aud` claim Torob signs for — this API's public
+  /// hostname (`Host` header, with port if non-default), e.g. `api.example.com`.
+  /// Unset → `POST /torob/v3/products` answers 503.
+  TOROB_API_AUDIENCE: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined)),
+
   CORS_ORIGIN: z
     .string()
     .default('http://localhost:3000')

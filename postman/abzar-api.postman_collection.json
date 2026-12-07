@@ -6910,6 +6910,176 @@
       ]
     },
     {
+      "name": "Torob",
+      "description": "Endpoints called by Torob's crawler (not a consumer app).",
+      "item": [
+        {
+          "name": "Torob Products — Page",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Torob-Token",
+                "value": "{{torobToken}}"
+              },
+              {
+                "key": "X-Torob-Token-Version",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"page\": 1, \"sort\": \"date_added_desc\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apiBase}}/torob/v3/products",
+              "host": [
+                "{{apiBase}}"
+              ],
+              "path": [
+                "torob",
+                "v3",
+                "products"
+              ]
+            },
+            "description": "Torob product API v3 (Torob-Sync product_api_v3.md). @Public — authenticated by Torob's EdDSA JWT in X-Torob-Token (aud must equal TOROB_API_AUDIENCE; unset → 503). Body parsed by parseTorobRequest (torob.schemas.ts); invalid → 400 { error }, bad token → 401 { error }. Response: { api_version: 'torob_api_v3', current_page?, total, max_pages, next_cursor, products: [{ page_unique (product id), page_url, product_group_id, title, subtitle?, current_price, availability, category_name?, image_links[], short_desc?, spec{}, date_added, date_updated }] } — 100 per page. Only Torob can mint a valid token, so locally expect 401/503."
+          }
+        },
+        {
+          "name": "Torob Products — Cursor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Torob-Token",
+                "value": "{{torobToken}}"
+              },
+              {
+                "key": "X-Torob-Token-Version",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sort\": \"product_id_desc\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apiBase}}/torob/v3/products",
+              "host": [
+                "{{apiBase}}"
+              ],
+              "path": [
+                "torob",
+                "v3",
+                "products"
+              ]
+            },
+            "description": "Torob product API v3 (Torob-Sync product_api_v3.md). @Public — authenticated by Torob's EdDSA JWT in X-Torob-Token (aud must equal TOROB_API_AUDIENCE; unset → 503). Body parsed by parseTorobRequest (torob.schemas.ts); invalid → 400 { error }, bad token → 401 { error }. Response: { api_version: 'torob_api_v3', current_page?, total, max_pages, next_cursor, products: [{ page_unique (product id), page_url, product_group_id, title, subtitle?, current_price, availability, category_name?, image_links[], short_desc?, spec{}, date_added, date_updated }] } — 100 per page. Only Torob can mint a valid token, so locally expect 401/503. Send the response's next_cursor back as cursor; null = last page."
+          }
+        },
+        {
+          "name": "Torob Products — By URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Torob-Token",
+                "value": "{{torobToken}}"
+              },
+              {
+                "key": "X-Torob-Token-Version",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"page_urls\": [\"http://localhost:3000/products/{{productSlug}}\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apiBase}}/torob/v3/products",
+              "host": [
+                "{{apiBase}}"
+              ],
+              "path": [
+                "torob",
+                "v3",
+                "products"
+              ]
+            },
+            "description": "Torob product API v3 (Torob-Sync product_api_v3.md). @Public — authenticated by Torob's EdDSA JWT in X-Torob-Token (aud must equal TOROB_API_AUDIENCE; unset → 503). Body parsed by parseTorobRequest (torob.schemas.ts); invalid → 400 { error }, bad token → 401 { error }. Response: { api_version: 'torob_api_v3', current_page?, total, max_pages, next_cursor, products: [{ page_unique (product id), page_url, product_group_id, title, subtitle?, current_price, availability, category_name?, image_links[], short_desc?, spec{}, date_added, date_updated }] } — 100 per page. Only Torob can mint a valid token, so locally expect 401/503. Removed/hidden products → products: []."
+          }
+        },
+        {
+          "name": "Torob Products — By Unique",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Torob-Token",
+                "value": "{{torobToken}}"
+              },
+              {
+                "key": "X-Torob-Token-Version",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"page_uniques\": [\"{{productId}}\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apiBase}}/torob/v3/products",
+              "host": [
+                "{{apiBase}}"
+              ],
+              "path": [
+                "torob",
+                "v3",
+                "products"
+              ]
+            },
+            "description": "Torob product API v3 (Torob-Sync product_api_v3.md). @Public — authenticated by Torob's EdDSA JWT in X-Torob-Token (aud must equal TOROB_API_AUDIENCE; unset → 503). Body parsed by parseTorobRequest (torob.schemas.ts); invalid → 400 { error }, bad token → 401 { error }. Response: { api_version: 'torob_api_v3', current_page?, total, max_pages, next_cursor, products: [{ page_unique (product id), page_url, product_group_id, title, subtitle?, current_price, availability, category_name?, image_links[], short_desc?, spec{}, date_added, date_updated }] } — 100 per page. Only Torob can mint a valid token, so locally expect 401/503."
+          }
+        }
+      ]
+    },
+    {
       "name": "Health",
       "item": [
         {
