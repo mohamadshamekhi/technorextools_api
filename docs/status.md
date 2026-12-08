@@ -195,6 +195,15 @@ is written is compensated (points refunded, reservation released, order `abandon
 *Known residual:* a discount's `maxUsageTotal` is still counted on payment, so two orders paid at the
 same moment can exceed it by one.
 
+**Invoices (پیش‌فاکتور / فاکتور فروش)** — `modules/invoices` (shared engine: `InvoiceRepository`,
+`InvoiceCounterRepository`, `InvoicesService`, pure `invoice.math.ts`) + `backoffice/invoices`
+(`invoices.view` / `invoices.manage`) + public `storefront/invoices/:token`. Snapshot documents
+(seller from settings `invoice_seller_*`, buyer, lines, totals), always 10% VAT, numbering per
+kind per Jalali year (`PF-1405-00001` / `INV-1405-00001`, atomic counter). Manual create for any
+buyer (catalog or free-text lines), issue from an order (invoice only once paid; one live document
+per order per kind), edit an issued proforma, convert proforma → invoice (compare-and-set),
+cancel. Backoffice UI + storefront print page pending the design.
+
 **Deferred:** live gateway / SMS credentials + real e2e against a gateway · leader-locked scheduler
 for multi-instance (current sweep is idempotent but runs on every instance) · replacing `JsonLogger`
 with pino once it can be installed · S3 delete of orphaned objects.

@@ -50,6 +50,7 @@ import { BackofficeInboxModule } from './modules/backoffice/inbox/backoffice-inb
 import { BackofficeBadgesModule } from './modules/backoffice/badges/backoffice-badges.module';
 import { StorefrontContactModule } from './modules/storefront/contact/storefront-contact.module';
 import { BackofficeDiscountsModule } from './modules/backoffice/discounts/backoffice-discounts.module';
+import { BackofficeInvoicesModule } from './modules/backoffice/invoices/backoffice-invoices.module';
 import { BackofficeCommentsModule } from './modules/backoffice/comments/backoffice-comments.module';
 import { BackofficeTicketsModule } from './modules/backoffice/tickets/backoffice-tickets.module';
 import { BackofficeWarrantiesModule } from './modules/backoffice/warranties/backoffice-warranties.module';
@@ -76,6 +77,7 @@ import { StorefrontNotificationsModule } from './modules/storefront/notification
 import { StorefrontCheckoutModule } from './modules/storefront/checkout/storefront-checkout.module';
 import { StorefrontOrdersModule } from './modules/storefront/orders/storefront-orders.module';
 import { StorefrontDiscountsModule } from './modules/storefront/discounts/storefront-discounts.module';
+import { StorefrontInvoicesModule } from './modules/storefront/invoices/storefront-invoices.module';
 import { StorefrontLoyaltyModule } from './modules/storefront/loyalty/storefront-loyalty.module';
 import { StorefrontTicketsModule } from './modules/storefront/tickets/storefront-tickets.module';
 import { StorefrontRepairsModule } from './modules/storefront/repairs/storefront-repairs.module';
@@ -140,6 +142,7 @@ import { StorefrontRepairsModule } from './modules/storefront/repairs/storefront
     BackofficeShippingModule,
     BackofficePaymentMethodsModule,
     BackofficeDiscountsModule,
+    BackofficeInvoicesModule,
     BackofficeProductQuestionsModule,
     BackofficeInboxModule,
     BackofficeBadgesModule,
@@ -170,6 +173,7 @@ import { StorefrontRepairsModule } from './modules/storefront/repairs/storefront
     StorefrontCheckoutModule,
     StorefrontOrdersModule,
     StorefrontDiscountsModule,
+    StorefrontInvoicesModule,
     StorefrontContactModule,
     StorefrontLoyaltyModule,
     StorefrontTicketsModule,
