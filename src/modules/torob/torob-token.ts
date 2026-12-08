@@ -21,6 +21,22 @@ interface VerifyOptions {
   leewaySec?: number;
 }
 
+/**
+ * The token guide calls `X-Torob-Token` a "base64 encoded JWT string": accept the raw
+ * JWT and, failing that, the JWT wrapped once more in base64. The signature is checked
+ * either way, so this widens parsing only, never trust.
+ */
+export function unwrapTorobToken(raw: string): string {
+  const token = raw.trim().replace(/^Bearer\s+/i, '');
+  if (token.split('.').length === 3) return token;
+  try {
+    const decoded = Buffer.from(token, 'base64').toString('utf8').trim();
+    return decoded.split('.').length === 3 ? decoded : token;
+  } catch {
+    return token;
+  }
+}
+
 function decodeJson(segment: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
@@ -39,7 +55,7 @@ function decodeJson(segment: string): Record<string, unknown> | null {
  */
 export function verifyTorobToken(token: string, opts: VerifyOptions): TokenCheck {
   const leeway = opts.leewaySec ?? 30;
-  const parts = token.trim().split('.');
+  const parts = unwrapTorobToken(token).split('.');
   if (parts.length !== 3) return { ok: false, reason: 'malformed token' };
   const [headerSeg, payloadSeg, signatureSeg] = parts as [string, string, string];
 
