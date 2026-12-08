@@ -33,6 +33,11 @@ describe('verifyTorobToken', () => {
     expect(verifyTorobToken(token, opts)).toEqual({ ok: false, reason });
   });
 
+  it('accepts a JWT wrapped once more in base64 (token guide wording)', () => {
+    const t = jwt({ aud: 'api.shop.ir', exp: NOW + 60 });
+    expect(verifyTorobToken(Buffer.from(t).toString('base64'), opts)).toEqual({ ok: true });
+  });
+
   it('rejects a tampered payload', () => {
     const [h, , s] = jwt({ aud: 'api.shop.ir', exp: NOW + 60 }).split('.');
     const forged = `${h}.${b64({ aud: 'api.shop.ir', exp: NOW + 9999 })}.${s}`;
