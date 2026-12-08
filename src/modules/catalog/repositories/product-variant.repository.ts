@@ -71,6 +71,15 @@ export class ProductVariantRepository {
     });
   }
 
+  /** Batched catalog lookup for invoice lines — one query for every variant of an invoice. */
+  findManyForInvoice(ids: string[]): Promise<VariantWithProduct[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.prisma.productVariant.findMany({
+      where: { id: { in: ids } },
+      include: { product: { select: { id: true, title: true, slug: true, basePrice: true } } },
+    });
+  }
+
   findByIdForCart(id: string): Promise<VariantForCart | null> {
     return this.prisma.productVariant.findUnique({
       where: { id },

@@ -135,6 +135,17 @@ export class SparePartRepository {
     });
   }
 
+  /** Batched lookup for invoice lines (title / part number / price only). */
+  findManyForInvoice(
+    ids: string[],
+  ): Promise<Array<{ id: string; title: string; partNumber: string | null; price: number }>> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.prisma.sparePart.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, title: true, partNumber: true, price: true },
+    });
+  }
+
   countByIds(ids: string[]): Promise<number> {
     return this.prisma.sparePart.count({ where: { id: { in: ids }, deletedAt: null } });
   }

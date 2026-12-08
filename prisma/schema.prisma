@@ -1325,3 +1325,92 @@ model ProductPriceLog {
   @@index([productId, createdAt])
   @@map("product_price_logs")
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Invoices (پیش‌فاکتور / فاکتور)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum InvoiceKind {
+  proforma // پیش‌فاکتور
+  invoice // فاکتور فروش
+}
+
+enum InvoiceStatus {
+  issued
+  converted // proforma only — turned into an invoice (`convertedInvoiceId`)
+  cancelled
+}
+
+/// Buyer or seller block, snapshotted onto the invoice when it is issued.
+type InvoiceParty {
+  name           String
+  companyName    String?
+  nationalId     String? // کد/شناسه ملی
+  economicCode   String? // کد اقتصادی
+  registrationNo String? // شماره ثبت (seller)
+  mobile         String?
+  phone          String?
+  postalCode     String?
+  address        String?
+  instagram      String? // seller footer only
+}
+
+/// One line; `variantId` / `sparePartId` link back to the catalog when the line came from it.
+type InvoiceLine {
+  variantId   String? @db.ObjectId
+  sparePartId String? @db.ObjectId
+  title       String
+  sku         String?
+  unit        String  @default("عدد")
+  qty         Int
+  unitPrice   Int // Toman
+  discount    Int     @default(0) // Toman, whole line
+  lineTotal   Int // qty × unitPrice − discount
+}
+
+model Invoice {
+  id                 String        @id @default(auto()) @map("_id") @db.ObjectId
+  kind               InvoiceKind
+  /// PF-1405-00001 / INV-1405-00001 — sequential per kind per Jalali year
+  number             String        @unique
+  status             InvoiceStatus @default(issued)
+  /// Random, unguessable id for the public link (storefront/invoices/:token)
+  publicToken        String        @unique
+  orderId            String?       @db.ObjectId
+  orderNumber        String?
+  userId             String?       @db.ObjectId
+  seller             InvoiceParty
+  customer           InvoiceParty
+  items              InvoiceLine[]
+  subtotal           Int // Σ qty × unitPrice
+  discountAmount     Int // Σ line discounts + extraDiscount
+  extraDiscount      Int           @default(0)
+  shippingCost       Int           @default(0)
+  taxPercent         Int // snapshot, e.g. 10
+  taxAmount          Int
+  total              Int
+  attachment         String? // «پیوست» — free text printed in the header
+  note               String?
+  validUntil         DateTime? // proforma only
+  sourceProformaId   String?       @db.ObjectId // invoice converted from this proforma
+  convertedInvoiceId String?       @db.ObjectId // proforma → the invoice it became
+  issuedAt           DateTime      @default(now())
+  cancelledAt        DateTime?
+  createdById        String?       @db.ObjectId
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([kind, issuedAt])
+  @@index([orderId])
+  @@index([userId])
+  @@map("invoices")
+}
+
+/// Atomic per-key sequence (`invoice:1405`, `proforma:1405`) for invoice numbers.
+model InvoiceCounter {
+  id  String @id @default(auto()) @map("_id") @db.ObjectId
+  key String @unique
+  seq Int    @default(0)
+
+  @@map("invoice_counters")
+}

@@ -42,6 +42,14 @@
       "key": "serviceToken",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "invoiceId",
+      "value": ""
+    },
+    {
+      "key": "invoiceToken",
+      "value": ""
     }
   ],
   "item": [
@@ -2042,6 +2050,272 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204,400]));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Invoices",
+          "item": [
+            {
+              "name": "List Invoices",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/invoices?kind=proforma&skip=0&take=20",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "invoices"
+                  ],
+                  "query": [
+                    {
+                      "key": "kind",
+                      "value": "proforma"
+                    },
+                    {
+                      "key": "skip",
+                      "value": "0"
+                    },
+                    {
+                      "key": "take",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "description": "`invoices.view`. Zod `listInvoicesQuerySchema`: `kind?, status?, search? (number / orderNumber / buyer name, company, mobile), skip, take`. → `{ items: InvoiceView[], total, skip, take }`, newest first.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Invoice",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/invoices",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "invoices"
+                  ],
+                  "query": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"proforma\",\n  \"customer\": {\n    \"name\": \"علی رضایی\",\n    \"companyName\": \"شرکت نمونه\",\n    \"nationalId\": \"0012345678\",\n    \"mobile\": \"09121234567\",\n    \"postalCode\": \"1234567890\",\n    \"address\": \"تهران، خیابان آزادی\"\n  },\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"qty\": 2\n    },\n    {\n      \"title\": \"هزینه نصب\",\n      \"unitPrice\": 500000,\n      \"qty\": 1,\n      \"unit\": \"خدمت\"\n    }\n  ],\n  \"extraDiscount\": 0,\n  \"shippingCost\": 150000,\n  \"note\": \"اعتبار پیش‌فاکتور ۳ روز\",\n  \"validUntil\": \"2026-12-31T00:00:00.000Z\",\n  \"attachment\": \"ندارد\"\n}"
+                }
+              },
+              "description": "`invoices.manage`. Zod `createInvoiceSchema`. A line is a catalog item (`variantId` / `sparePartId` — title, sku, price filled from the catalog unless sent) or free text (`title` + `unitPrice`). 10% VAT is added on (subtotal − discounts + shipping). Seller block is snapshotted from settings `invoice_seller_*` (name falls back to `site_title`). `validUntil` only kept on a proforma. → InvoiceView = `{ id, kind: proforma|invoice, kindLabel, number (PF-1405-00001 / INV-1405-00001), status: issued|converted|cancelled, statusLabel, publicToken, seller{name,companyName,nationalId,economicCode,registrationNo,mobile,phone,postalCode,address,instagram}, customer{same}, items[{variantId,sparePartId,title,sku,unit,qty,unitPrice,discount,lineTotal}], subtotal, discountAmount, extraDiscount, shippingCost, taxPercent (10), taxAmount, total, note, attachment («پیوست»), orderId, orderNumber, userId, validUntil, sourceProformaId, convertedInvoiceId, issuedAt, cancelledAt, createdById, createdAt, updatedAt }`.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));",
+                      "const j = pm.response.json(); if (j && j.id) { pm.collectionVariables.set('invoiceId', j.id); pm.collectionVariables.set('invoiceToken', j.publicToken); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invoice Detail",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/invoices/{{invoiceId}}",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "invoices",
+                    "{{invoiceId}}"
+                  ],
+                  "query": []
+                }
+              },
+              "description": "`invoices.view`. → InvoiceView = `{ id, kind: proforma|invoice, kindLabel, number (PF-1405-00001 / INV-1405-00001), status: issued|converted|cancelled, statusLabel, publicToken, seller{name,companyName,nationalId,economicCode,registrationNo,mobile,phone,postalCode,address,instagram}, customer{same}, items[{variantId,sparePartId,title,sku,unit,qty,unitPrice,discount,lineTotal}], subtotal, discountAmount, extraDiscount, shippingCost, taxPercent (10), taxAmount, total, note, attachment («پیوست»), orderId, orderNumber, userId, validUntil, sourceProformaId, convertedInvoiceId, issuedAt, cancelledAt, createdById, createdAt, updatedAt }`.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Proforma",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/invoices/{{invoiceId}}",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "invoices",
+                    "{{invoiceId}}"
+                  ],
+                  "query": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"shippingCost\": 0,\n  \"note\": \"ارسال رایگان\"\n}"
+                }
+              },
+              "description": "`invoices.manage`. Zod `updateInvoiceSchema` (partial create, no `kind`; `validUntil` nullable). Only an `issued` proforma — a final invoice or a converted/cancelled proforma → 409. Totals recomputed. → InvoiceView.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Convert Proforma → Invoice",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/invoices/{{invoiceId}}/convert",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "invoices",
+                    "{{invoiceId}}",
+                    "convert"
+                  ],
+                  "query": []
+                }
+              },
+              "description": "`invoices.manage`. Issues a new INV-… with the same buyer/lines (sourceProformaId set); the proforma becomes `converted` + `convertedInvoiceId`. Compare-and-set: a second call → 409. → the new InvoiceView.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));",
+                      "const j = pm.response.json(); if (j && j.id) { pm.collectionVariables.set('invoiceId', j.id); pm.collectionVariables.set('invoiceToken', j.publicToken); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invoice From Order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/invoices/from-order/{{orderNumber}}",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "invoices",
+                    "from-order",
+                    "{{orderNumber}}"
+                  ],
+                  "query": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"invoice\",\n  \"customer\": {\n    \"nationalId\": \"0012345678\"\n  }\n}"
+                }
+              },
+              "description": "`invoices.manage`. Zod `fromOrderSchema` `{ kind (default invoice), customer? (partial overrides of the buyer taken from the order address), note? }`. Final invoice only for `paid|processing|shipped|delivered` orders; proforma for any non-dead order. One live document per order per kind — otherwise 409 `details: { code: invoice_exists, invoiceId, number }`. Order discount → `extraDiscount`; VAT 10% is added on top. → InvoiceView.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));",
+                      "const j = pm.response.json(); if (j && j.id) { pm.collectionVariables.set('invoiceId', j.id); pm.collectionVariables.set('invoiceToken', j.publicToken); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cancel Invoice",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{apiBase}}/backoffice/invoices/{{invoiceId}}/cancel",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "backoffice",
+                    "invoices",
+                    "{{invoiceId}}",
+                    "cancel"
+                  ],
+                  "query": []
+                }
+              },
+              "description": "`invoices.manage`. `issued` → `cancelled` (+ cancelledAt); anything else → 409. → InvoiceView.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));"
                     ]
                   }
                 }
@@ -6919,6 +7193,45 @@
                 }
               },
               "description": "Authenticated, owner-scoped. Repair detail → `{ id, issueDescription, status, statusLabel, warrantySerial, attachments[], createdAt, updatedAt }`.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Invoices",
+          "item": [
+            {
+              "name": "Public Invoice",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiBase}}/storefront/invoices/{{invoiceToken}}",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "storefront",
+                    "invoices",
+                    "{{invoiceToken}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "description": "`@Public`, 30/min. `:token` = the 32-char `publicToken` (`publicTokenSchema`). → InvoicePublicView = InvoiceView without `id, publicToken, extraDiscount, orderId, userId, sourceProformaId, convertedInvoiceId, createdById, createdAt, updatedAt`. Unknown token → 404.",
               "event": [
                 {
                   "listen": "test",

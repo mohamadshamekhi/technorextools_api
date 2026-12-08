@@ -28,6 +28,12 @@ export const PERMISSIONS = [
   // orders
   { code: 'orders.view', group: 'orders', description: 'مشاهده سفارش‌ها و فاکتورها' },
   { code: 'orders.manage', group: 'orders', description: 'تغییر وضعیت سفارش' },
+  { code: 'invoices.view', group: 'orders', description: 'مشاهده پیش‌فاکتورها و فاکتورهای فروش' },
+  {
+    code: 'invoices.manage',
+    group: 'orders',
+    description: 'صدور، ویرایش، تبدیل و ابطال پیش‌فاکتور و فاکتور',
+  },
   { code: 'payments.view', group: 'orders', description: 'مشاهده تراکنش‌ها و وضعیت پرداخت' },
   { code: 'shipping.manage', group: 'orders', description: 'مدیریت روش‌های ارسال' },
   { code: 'payment-methods.manage', group: 'orders', description: 'مدیریت روش‌های پرداخت' },
@@ -106,6 +112,8 @@ export const SYSTEM_ROLES: Array<{
     description: 'مشاهده سفارش‌ها و مدیریت بخش مالی و حسابداری',
     permissions: [
       'orders.view',
+      'invoices.view',
+      'invoices.manage',
       'payments.view',
       'reports.view',
       'accounting.view',
