@@ -41,6 +41,7 @@ import { CrawlerModule } from './modules/crawler/crawler.module';
 import { BackofficeCrawlerModule } from './modules/backoffice/crawler/backoffice-crawler.module';
 import { MediaModule } from './modules/media/media.module';
 import { PaymentCallbackModule } from './modules/payment/payment-callback.module';
+import { TorobModule } from './modules/torob/torob.module';
 import { BackofficeOrdersModule } from './modules/backoffice/orders/backoffice-orders.module';
 import { BackofficeShippingModule } from './modules/backoffice/shipping/backoffice-shipping.module';
 import { BackofficePaymentMethodsModule } from './modules/backoffice/payment-methods/backoffice-payment-methods.module';
@@ -126,6 +127,7 @@ import { StorefrontRepairsModule } from './modules/storefront/repairs/storefront
     AuthModule,
     HealthModule,
     PaymentCallbackModule,
+    TorobModule,
 
     // Admin-panel surface (abzar/backoffice) — /api/v1/backoffice/*
     BackofficeUsersModule,

@@ -19,6 +19,9 @@ console.melipayamak.com shared-line API) **or** `MELIPAYAMAK_USERNAME`+`MELIPAYA
 `PAYMENT_CALLBACK_BASE_URL` (public origin the gateway redirects back to —
 `${base}/api/v1/payment/callback`), `PAYMENT_RESULT_REDIRECT_URL` (storefront page shown after
 payment, gets `?orderNumber=&status=`),
+`STOREFRONT_URL` (public storefront origin — absolute product URLs in the Torob feed),
+`TOROB_API_AUDIENCE` (this API's public hostname exactly as Torob's JWT `aud` carries it; unset →
+`POST /torob/v3/products` answers 503),
 `MELIPAYAMAK_{ORDER_PAID,ORDER_STATUS,ABANDONED_CART}_PATTERN_ID` (optional bodyIds for
 transactional SMS — unset → that notification is logged, not sent),
 `S3_ENDPOINT` / `S3_REGION` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` /

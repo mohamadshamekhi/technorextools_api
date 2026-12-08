@@ -55,6 +55,15 @@ export type StorefrontProductRow = Prisma.ProductGetPayload<{
   include: typeof storefrontProductInclude;
 }>;
 
+/** Torob product feed row — live variants + spec values, no relations beyond that. */
+const torobProductInclude = {
+  brand: brandStub,
+  category: categoryStub,
+  variants: { where: { isActive: true }, orderBy: { createdAt: 'asc' } },
+  attributeValues: { include: { attribute: true } },
+} satisfies Prisma.ProductInclude;
+export type TorobProductRow = Prisma.ProductGetPayload<{ include: typeof torobProductInclude }>;
+
 type BrandStub = Prisma.BrandGetPayload<{ select: { id: true; title: true; slug: true } }>;
 
 /**
@@ -177,6 +186,26 @@ export class ProductRepository {
           ]
         : []),
     ]);
+  }
+
+  /** Torob product feed (`modules/torob`) — one page in the given order. */
+  findForTorob(
+    where: Prisma.ProductWhereInput,
+    orderBy: Prisma.ProductOrderByWithRelationInput,
+    skip: number,
+    take: number,
+  ): Promise<TorobProductRow[]> {
+    return this.prisma.product.findMany({
+      where,
+      orderBy,
+      skip,
+      take,
+      include: torobProductInclude,
+    });
+  }
+
+  countWhere(where: Prisma.ProductWhereInput): Promise<number> {
+    return this.prisma.product.count({ where });
   }
 
   async paginate(
