@@ -1288,9 +1288,22 @@
                       "key": "isAmazingDeal",
                       "value": "",
                       "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "price_asc",
+                      "disabled": true,
+                      "description": "price_asc | price_desc — by effective price; omit for default order"
+                    },
+                    {
+                      "key": "noPrice",
+                      "value": "true",
+                      "disabled": true,
+                      "description": "only rows whose effective price is ≤ 0"
                     }
                   ]
-                }
+                },
+                "description": " Optional `sort` (price_asc|price_desc, effective price) and `noPrice=true` (effective price ≤ 0) — ranked in memory over the filtered set."
               },
               "description": "Perm: `products.view`. Query: `listProductsQuerySchema`. → `{ items: ProductCardView[], total, skip, take }` (محصولات soft-delete شده نمی‌آیند).",
               "event": [
@@ -1762,9 +1775,22 @@
                       "key": "lowStock",
                       "value": "",
                       "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "price_asc",
+                      "disabled": true,
+                      "description": "price_asc | price_desc — by effective price; omit for default order"
+                    },
+                    {
+                      "key": "noPrice",
+                      "value": "true",
+                      "disabled": true,
+                      "description": "only rows whose effective price is ≤ 0"
                     }
                   ]
-                }
+                },
+                "description": " Optional `sort` (price_asc|price_desc, effective price) and `noPrice=true` (effective price ≤ 0) — ranked in memory over the filtered set."
               },
               "description": "Perm: `inventory.manage`. Query: `listVariantsQuerySchema` (`lowStock=true` = موجودی ≤ ۵؛ `categoryId`/`brandId` فیلتر بر اساس محصول والد). → `{ items: InventoryVariantView[], total, skip, take }`.",
               "event": [

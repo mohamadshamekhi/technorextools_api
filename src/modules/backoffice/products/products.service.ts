@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Media, Prisma, ProductDocument, ProductVariant } from '@prisma/client';
+import { inIdOrder, rankByPrice } from '../../catalog/price-ranking';
 import { toPartViews, type ProductPartView } from '../../catalog/product-parts.view';
 import {
   toDocumentViews,
@@ -178,7 +179,10 @@ export class ProductsService {
     if (query.isActive !== undefined) and.push({ isActive: query.isActive });
     if (query.isAmazingDeal !== undefined) and.push({ isAmazingDeal: query.isAmazingDeal });
     if (query.isFeatured !== undefined) and.push({ isFeatured: query.isFeatured });
-    const { items, total } = await this.products.paginate({ AND: and }, query.skip, query.take);
+    const { items, total } =
+      query.sort || query.noPrice
+        ? await this.pageByPrice({ AND: and }, query)
+        : await this.products.paginate({ AND: and }, query.skip, query.take);
     const ids = items.map((p) => p.id);
     const [mediaByProduct, variants] = await Promise.all([
       this.galleryByProduct(ids),
@@ -198,6 +202,29 @@ export class ProductsService {
       skip: query.skip,
       take: query.take,
     };
+  }
+
+  /**
+   * Price sort / no-price filter: the min effective price lives across variants, so it
+   * is ranked in memory over the filtered id set (catalog is a few thousand rows at most).
+   */
+  private async pageByPrice(
+    where: Prisma.ProductWhereInput,
+    query: ListProductsQuery,
+  ): Promise<{ items: ProductListRow[]; total: number }> {
+    const keys = await this.products.findManyByFilter(where);
+    const variants = await this.variants.findManyByProductIds(keys.map((k) => k.id));
+    const byProduct = new Map<string, ProductVariant[]>();
+    for (const v of variants)
+      byProduct.set(v.productId, [...(byProduct.get(v.productId) ?? []), v]);
+    const { ids, total } = rankByPrice(
+      keys.map((k) => ({
+        id: k.id,
+        price: priceRange(k.basePrice, byProduct.get(k.id) ?? []).min,
+      })),
+      query,
+    );
+    return { items: inIdOrder(ids, await this.products.findManyByIdsForList(ids)), total };
   }
 
   async getById(id: string): Promise<ProductDetail> {
@@ -687,21 +714,27 @@ function applyPriceChange(
   return Math.max(0, next);
 }
 
+/** Effective price range (`priceOverride ?? basePrice`) over active variants; basePrice if none. */
+function priceRange(basePrice: number, variants: ProductVariant[]): { min: number; max: number } {
+  const prices = variants.filter((v) => v.isActive).map((v) => v.priceOverride ?? basePrice);
+  return prices.length
+    ? { min: Math.min(...prices), max: Math.max(...prices) }
+    : { min: basePrice, max: basePrice };
+}
+
 function toCardView(
   product: ProductListRow,
   media: Media[],
   variants: ProductVariant[],
 ): ProductCardView {
-  const prices = variants
-    .filter((v) => v.isActive)
-    .map((v) => v.priceOverride ?? product.basePrice);
+  const range = priceRange(product.basePrice, variants);
   return {
     id: product.id,
     title: product.title,
     slug: product.slug,
     basePrice: product.basePrice,
-    minPrice: prices.length ? Math.min(...prices) : product.basePrice,
-    maxPrice: prices.length ? Math.max(...prices) : product.basePrice,
+    minPrice: range.min,
+    maxPrice: range.max,
     isAmazingDeal: product.isAmazingDeal,
     isFeatured: product.isFeatured,
     isActive: product.isActive,

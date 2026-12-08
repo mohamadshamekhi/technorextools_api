@@ -176,6 +176,25 @@ export class ProductVariantRepository {
     ]);
   }
 
+  /** id + effective-price inputs for every match — admin inventory price sort / no-price filter. */
+  findPriceKeys(
+    where: Prisma.ProductVariantWhereInput,
+  ): Promise<Array<{ id: string; priceOverride: number | null; product: { basePrice: number } }>> {
+    return this.prisma.productVariant.findMany({
+      where,
+      select: { id: true, priceOverride: true, product: { select: { basePrice: true } } },
+    });
+  }
+
+  /** Inventory page by explicit ids — order is restored by the caller. */
+  findManyByIdsWithProduct(ids: string[]): Promise<VariantWithProduct[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.prisma.productVariant.findMany({
+      where: { id: { in: ids } },
+      include: { product: { select: { id: true, title: true, slug: true, basePrice: true } } },
+    });
+  }
+
   async paginate(
     where: Prisma.ProductVariantWhereInput,
     skip: number,

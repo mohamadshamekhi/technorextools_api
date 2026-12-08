@@ -188,6 +188,15 @@ export class ProductRepository {
     ]);
   }
 
+  /** Admin list page by explicit ids (any status) — order is restored by the caller. */
+  findManyByIdsForList(ids: string[]): Promise<ProductListRow[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.prisma.product.findMany({
+      where: { id: { in: ids } },
+      include: productListInclude,
+    });
+  }
+
   /** Torob product feed (`modules/torob`) — one page in the given order. */
   findForTorob(
     where: Prisma.ProductWhereInput,

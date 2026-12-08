@@ -1,6 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { ProductVariantRepository } from '../../catalog/repositories/product-variant.repository';
+import {
+  ProductVariantRepository,
+  type VariantWithProduct,
+} from '../../catalog/repositories/product-variant.repository';
+import { inIdOrder, rankByPrice } from '../../catalog/price-ranking';
 import { ProductPriceSyncService } from '../../catalog/product-price-sync.service';
 import { PriceLogService } from '../../catalog/price-log.service';
 import type {
@@ -46,18 +50,32 @@ export class InventoryService {
       const contains = { contains: query.search, mode: 'insensitive' as const };
       and.push({ OR: [{ sku: contains }, { product: { is: { title: contains } } }] });
     }
-    const { items, total } = await this.variants.paginate(
-      and.length ? { AND: and } : {},
-      query.skip,
-      query.take,
-    );
-    const views = items.map(toView);
+    // filtered in the query (was applied after paging, so pages came back short and `total` was wrong)
+    if (query.lowStock) and.push({ stockQty: { lte: 5 } });
+    const where = and.length ? { AND: and } : {};
+    const { items, total } =
+      query.sort || query.noPrice
+        ? await this.pageByPrice(where, query)
+        : await this.variants.paginate(where, query.skip, query.take);
     return {
-      items: query.lowStock ? views.filter((v) => v.stockQty <= 5) : views,
+      items: items.map(toView),
       total,
       skip: query.skip,
       take: query.take,
     };
+  }
+
+  /** Price sort / no-price filter — effective price spans two collections, so ranked in memory. */
+  private async pageByPrice(
+    where: Prisma.ProductVariantWhereInput,
+    query: ListVariantsQuery,
+  ): Promise<{ items: VariantWithProduct[]; total: number }> {
+    const keys = await this.variants.findPriceKeys(where);
+    const { ids, total } = rankByPrice(
+      keys.map((k) => ({ id: k.id, price: k.priceOverride ?? k.product.basePrice })),
+      query,
+    );
+    return { items: inIdOrder(ids, await this.variants.findManyByIdsWithProduct(ids)), total };
   }
 
   async updateVariant(

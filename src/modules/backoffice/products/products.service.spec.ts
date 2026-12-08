@@ -50,6 +50,7 @@ function make(overrides: Partial<Record<string, jest.Mock>> = {}) {
     replaceAttributeValues: jest.fn().mockResolvedValue(undefined),
     replaceRelated: jest.fn().mockResolvedValue(undefined),
     findManyByFilter: overrides.findManyByFilter ?? jest.fn().mockResolvedValue([]),
+    findManyByIdsForList: overrides.findManyByIdsForList ?? jest.fn().mockResolvedValue([]),
     bulkUpdateBasePrices: overrides.bulkUpdateBasePrices ?? jest.fn().mockResolvedValue(undefined),
   } as unknown as ProductRepository;
   const variants = {
@@ -149,6 +150,52 @@ describe('ProductsService', () => {
       minPrice: 1_000_000,
       maxPrice: 1_200_000,
     });
+  });
+
+  it('sorts by effective min price and pages in memory', async () => {
+    const card = (id: string) => ({
+      ...productRow(),
+      id,
+      category: { title: 'ابزار', slug: 'tools' },
+      brand: null,
+    });
+    const findManyByIdsForList = jest
+      .fn()
+      .mockImplementation((ids: string[]) => Promise.resolve([...ids].reverse().map(card)));
+    const { service } = make({
+      findManyByFilter: jest.fn().mockResolvedValue([
+        { id: 'a', basePrice: 500 },
+        { id: 'b', basePrice: 100 },
+        { id: 'c', basePrice: 900 },
+      ]),
+      // b's only active variant overrides it to 1000
+      findManyByProductIds: jest
+        .fn()
+        .mockResolvedValue([{ id: 'v', productId: 'b', priceOverride: 1000, isActive: true }]),
+      findManyByIdsForList,
+    });
+    const res = await service.list({ skip: 0, take: 2, sort: 'price_desc' });
+    expect(findManyByIdsForList).toHaveBeenCalledWith(['b', 'c']);
+    expect(res.items.map((i) => i.id)).toEqual(['b', 'c']);
+    expect(res.total).toBe(3);
+  });
+
+  it('noPrice keeps only products with no positive effective price', async () => {
+    const findManyByIdsForList = jest.fn().mockResolvedValue([]);
+    const { service } = make({
+      findManyByFilter: jest.fn().mockResolvedValue([
+        { id: 'a', basePrice: 0 },
+        { id: 'b', basePrice: 0 },
+        { id: 'c', basePrice: 700 },
+      ]),
+      findManyByProductIds: jest
+        .fn()
+        .mockResolvedValue([{ id: 'v', productId: 'b', priceOverride: 300, isActive: true }]),
+      findManyByIdsForList,
+    });
+    const res = await service.list({ skip: 0, take: 20, noPrice: true });
+    expect(findManyByIdsForList).toHaveBeenCalledWith(['a']);
+    expect(res.total).toBe(1);
   });
 
   it('logs a basePrice edit with the acting admin', async () => {
