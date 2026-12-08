@@ -25,6 +25,35 @@ describe('InventoryService.list', () => {
 
     expect(paginate).toHaveBeenCalledWith({}, 0, 20);
   });
+
+  it('lowStock filters in the query, not after paging', async () => {
+    const { service, paginate } = make();
+    await service.list({ skip: 0, take: 20, lowStock: true });
+
+    expect(paginate).toHaveBeenCalledWith({ AND: [{ stockQty: { lte: 5 } }] }, 0, 20);
+  });
+
+  it('sorts by effective price (override ?? basePrice) and filters no-price variants', async () => {
+    const findPriceKeys = jest.fn().mockResolvedValue([
+      { id: 'v1', priceOverride: null, product: { basePrice: 800 } },
+      { id: 'v2', priceOverride: 200, product: { basePrice: 999 } },
+      { id: 'v3', priceOverride: 0, product: { basePrice: 999 } },
+    ]);
+    const findManyByIdsWithProduct = jest.fn().mockResolvedValue([]);
+    const variants = {
+      findPriceKeys,
+      findManyByIdsWithProduct,
+    } as unknown as ProductVariantRepository;
+    const service = new InventoryService(variants, {} as never, {} as never);
+
+    const sorted = await service.list({ skip: 0, take: 20, sort: 'price_asc' });
+    expect(findManyByIdsWithProduct).toHaveBeenLastCalledWith(['v3', 'v2', 'v1']);
+    expect(sorted.total).toBe(3);
+
+    const empty = await service.list({ skip: 0, take: 20, noPrice: true });
+    expect(findManyByIdsWithProduct).toHaveBeenLastCalledWith(['v3']);
+    expect(empty.total).toBe(1);
+  });
 });
 
 describe('InventoryService.updateVariant', () => {

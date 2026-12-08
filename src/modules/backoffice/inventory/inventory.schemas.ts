@@ -1,3 +1,4 @@
+import { PRICE_SORTS } from '../../catalog/price-ranking';
 import { z } from 'zod';
 
 const objectIdSchema = z.string().length(24, 'شناسه باید ۲۴ کاراکتر باشد');
@@ -11,6 +12,13 @@ export const listVariantsQuerySchema = z.object({
   brandId: objectIdSchema.optional(),
   search: z.string().trim().min(1).max(64).optional(), // matches sku
   lowStock: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
+  /** Order by effective price (`priceOverride ?? basePrice`); absent = recently updated first. */
+  sort: z.enum(PRICE_SORTS).optional(),
+  /** Only variants whose effective price is ≤ 0. */
+  noPrice: z
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),

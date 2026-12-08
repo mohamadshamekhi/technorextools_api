@@ -1,3 +1,4 @@
+import { PRICE_SORTS } from '../../catalog/price-ranking';
 import { z } from 'zod';
 import { ProductDocumentType } from '@prisma/client';
 import { optionalNullable } from '../../../common/validation/zod';
@@ -24,6 +25,10 @@ export const listProductsQuerySchema = z.object({
   isActive: boolQueryParam,
   isAmazingDeal: boolQueryParam,
   isFeatured: boolQueryParam,
+  /** Order by effective min price; absent = newest first. */
+  sort: z.enum(PRICE_SORTS).optional(),
+  /** Only products whose effective min price is ≤ 0 (no price set). */
+  noPrice: boolQueryParam,
 });
 export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>;
 
