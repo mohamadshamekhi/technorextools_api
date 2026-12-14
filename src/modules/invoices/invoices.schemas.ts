@@ -67,6 +67,13 @@ export const createInvoiceSchema = z.object({
   items: z.array(invoiceLineSchema).min(1, 'حداقل یک ردیف لازم است').max(200),
   extraDiscount: tomanSchema.default(0),
   shippingCost: tomanSchema.default(0),
+  /** VAT percent; 0 = no VAT (row hidden on the document). Omitted → INVOICE_TAX_PERCENT. */
+  taxPercent: z
+    .number()
+    .int('درصد مالیات باید عدد صحیح باشد')
+    .min(0)
+    .max(100, 'درصد مالیات حداکثر ۱۰۰ است')
+    .optional(),
   note: optText(2000),
   /** «پیوست» — free text */
   attachment: optText(200),

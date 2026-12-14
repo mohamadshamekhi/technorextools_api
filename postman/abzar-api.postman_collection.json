@@ -2126,7 +2126,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"kind\": \"proforma\",\n  \"customer\": {\n    \"name\": \"علی رضایی\",\n    \"companyName\": \"شرکت نمونه\",\n    \"nationalId\": \"0012345678\",\n    \"mobile\": \"09121234567\",\n    \"postalCode\": \"1234567890\",\n    \"address\": \"تهران، خیابان آزادی\"\n  },\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"qty\": 2\n    },\n    {\n      \"title\": \"هزینه نصب\",\n      \"unitPrice\": 500000,\n      \"qty\": 1,\n      \"unit\": \"خدمت\"\n    }\n  ],\n  \"extraDiscount\": 0,\n  \"shippingCost\": 150000,\n  \"note\": \"اعتبار پیش‌فاکتور ۳ روز\",\n  \"validUntil\": \"2026-12-31T00:00:00.000Z\",\n  \"attachment\": \"ندارد\"\n}"
+                  "raw": "{\n  \"kind\": \"proforma\",\n  \"customer\": {\n    \"name\": \"علی رضایی\",\n    \"companyName\": \"شرکت نمونه\",\n    \"nationalId\": \"0012345678\",\n    \"mobile\": \"09121234567\",\n    \"postalCode\": \"1234567890\",\n    \"address\": \"تهران، خیابان آزادی\"\n  },\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"qty\": 2\n    },\n    {\n      \"title\": \"هزینه نصب\",\n      \"unitPrice\": 500000,\n      \"qty\": 1,\n      \"unit\": \"خدمت\"\n    }\n  ],\n  \"extraDiscount\": 0,\n  \"shippingCost\": 150000,\n  \"note\": \"اعتبار پیش‌فاکتور ۳ روز\",\n  \"validUntil\": \"2026-12-31T00:00:00.000Z\",\n  \"attachment\": \"ندارد\",\n  \"taxPercent\": 9\n}"
                 }
               },
               "description": "`invoices.manage`. Zod `createInvoiceSchema`. A line is a catalog item (`variantId` / `sparePartId` — title, sku, price filled from the catalog unless sent) or free text (`title` + `unitPrice`). 10% VAT is added on (subtotal − discounts + shipping). Seller block is snapshotted from settings `invoice_seller_*` (name falls back to `site_title`). `validUntil` only kept on a proforma. → InvoiceView = `{ id, kind: proforma|invoice, kindLabel, number (PF-1405-00001 / INV-1405-00001), status: issued|converted|cancelled, statusLabel, publicToken, seller{name,companyName,nationalId,economicCode,registrationNo,mobile,phone,postalCode,address,instagram}, customer{same}, items[{variantId,sparePartId,title,sku,unit,qty,unitPrice,discount,lineTotal}], subtotal, discountAmount, extraDiscount, shippingCost, taxPercent (10), taxAmount, total, note, attachment («پیوست»), orderId, orderNumber, userId, validUntil, sourceProformaId, convertedInvoiceId, issuedAt, cancelledAt, createdById, createdAt, updatedAt }`.",
@@ -2198,7 +2198,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"shippingCost\": 0,\n  \"note\": \"ارسال رایگان\"\n}"
+                  "raw": "{\n  \"shippingCost\": 0,\n  \"note\": \"ارسال رایگان\",\n  \"taxPercent\": 0\n}"
                 }
               },
               "description": "`invoices.manage`. Zod `updateInvoiceSchema` (partial create, no `kind`; `validUntil` nullable). Only an `issued` proforma — a final invoice or a converted/cancelled proforma → 409. Totals recomputed. → InvoiceView.",

@@ -167,6 +167,7 @@ export class InvoicesService {
         items,
         extraDiscount: input.extraDiscount,
         shippingCost: input.shippingCost,
+        taxPercent: input.taxPercent ?? INVOICE_TAX_PERCENT,
         note: input.note ?? null,
         attachment: input.attachment ?? null,
         validUntil: input.kind === 'proforma' ? (input.validUntil ?? null) : null,
@@ -190,12 +191,14 @@ export class InvoicesService {
     const items = input.items ? await this.resolveLines(input.items) : current.items;
     const extraDiscount = input.extraDiscount ?? current.extraDiscount;
     const shippingCost = input.shippingCost ?? current.shippingCost;
-    const totals = computeTotals(items, extraDiscount, shippingCost, current.taxPercent);
+    const taxPercent = input.taxPercent ?? current.taxPercent;
+    const totals = computeTotals(items, extraDiscount, shippingCost, taxPercent);
 
     const data: Prisma.InvoiceUpdateInput = {
       items: { set: items },
       extraDiscount,
       shippingCost,
+      taxPercent,
       ...totals,
     };
     if (input.customer) data.customer = { set: this.party(input.customer) };
@@ -286,6 +289,7 @@ export class InvoicesService {
         items: proforma.items,
         extraDiscount: proforma.extraDiscount,
         shippingCost: proforma.shippingCost,
+        taxPercent: proforma.taxPercent,
         note: proforma.note,
         attachment: proforma.attachment,
         validUntil: null,
@@ -324,6 +328,8 @@ export class InvoicesService {
     items: Line[];
     extraDiscount: number;
     shippingCost: number;
+    /** defaults to INVOICE_TAX_PERCENT (order-based documents) */
+    taxPercent?: number;
     note: string | null;
     attachment?: string | null;
     validUntil: Date | null;
@@ -333,12 +339,8 @@ export class InvoicesService {
     const issuedAt = new Date();
     const year = jalaliYear(issuedAt);
     const seq = await this.counters.next(`${args.kind}-${year}`);
-    const totals = computeTotals(
-      args.items,
-      args.extraDiscount,
-      args.shippingCost,
-      INVOICE_TAX_PERCENT,
-    );
+    const taxPercent = args.taxPercent ?? INVOICE_TAX_PERCENT;
+    const totals = computeTotals(args.items, args.extraDiscount, args.shippingCost, taxPercent);
     return this.invoices.create({
       kind: args.kind,
       number: formatInvoiceNumber(args.kind, year, seq),
@@ -351,7 +353,7 @@ export class InvoicesService {
       items: args.items,
       extraDiscount: args.extraDiscount,
       shippingCost: args.shippingCost,
-      taxPercent: INVOICE_TAX_PERCENT,
+      taxPercent,
       ...totals,
       note: args.note,
       attachment: args.attachment ?? null,

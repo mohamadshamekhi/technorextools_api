@@ -150,6 +150,18 @@ describe('InvoicesService', () => {
     expect(v.publicToken).toHaveLength(32);
   });
 
+  it('honours a custom VAT percent, 0 = no VAT, and carries it through edit + convert', async () => {
+    const { svc } = make();
+    const none = await svc.create({ ...baseInput, taxPercent: 0 }, ID('f'));
+    expect(none).toMatchObject({ taxPercent: 0, taxAmount: 0, total: 2_000_000 });
+    const nine = await svc.create({ ...baseInput, taxPercent: 9 }, ID('f'));
+    expect(nine).toMatchObject({ taxPercent: 9, taxAmount: 180_000, total: 2_180_000 });
+    const edited = await svc.update(nine.id, { taxPercent: 0 });
+    expect(edited).toMatchObject({ taxPercent: 0, taxAmount: 0, total: 2_000_000 });
+    const inv = await svc.convert(none.id, ID('f'));
+    expect(inv).toMatchObject({ taxPercent: 0, taxAmount: 0 });
+  });
+
   it('rejects an unknown catalog item', async () => {
     const { svc } = make();
     await expect(
