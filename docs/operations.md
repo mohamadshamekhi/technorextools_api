@@ -72,6 +72,10 @@ non-superadmin role that manages catalog/content. The client PUT may send any `C
   every push/PR. `deploy` runs only after `verify` + `e2e` pass **and** the push is to `main`
   (`environment: Technorex`): it SSHes to the server via `appleboy/ssh-action` and runs
   `bash deploy/deploy.sh` (set the `DEPLOY_SEED` repo **variable** to `1` to add `--seed`).
+  The SSH step has `command_timeout: 30m` — a cold build (new `node:22-slim` digest → no
+  layer cache) re-runs apt + `pnpm install`. apt uses the `DEBIAN_MIRROR` build arg, which
+  `docker-compose.prod.yml` defaults to `http://mirror.arvancloud.ir` (deb.debian.org is too
+  slow from the server); set `DEBIAN_MIRROR=` (empty) in `.env.production` to use upstream.
   Required secrets, scoped to the `Technorex` environment: `DEPLOY_SSH_HOST`,
   `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` (the whole private key), `DEPLOY_PATH`. See
   `deploy/README.md` §5 for setup. There is no longer a GitLab pipeline — `.gitlab-ci.yml`

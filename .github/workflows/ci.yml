@@ -65,6 +65,8 @@ jobs:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
           username: ${{ secrets.DEPLOY_SSH_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
+          # a cold image build (new base image → apt + pnpm install) can exceed the 10m default
+          command_timeout: 30m
           script: |
             cd ${{ secrets.DEPLOY_PATH }}
             bash deploy/deploy.sh ${{ vars.DEPLOY_SEED == '1' && '--seed' || '' }}

@@ -4,8 +4,15 @@ FROM node:22-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
+# Optional Debian mirror (e.g. http://mirror.arvancloud.ir) — deb.debian.org is very slow
+# from the prod server, which made a cold build blow the deploy timeout. Empty = upstream.
+ARG DEBIAN_MIRROR=""
+
 # openssl + ca-certificates are required by Prisma's query engine.
-RUN apt-get \
+RUN if [ -n "$DEBIAN_MIRROR" ]; then \
+      sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources; \
+    fi \
+    && apt-get \
       -o Acquire::Retries=3 \
       -o Acquire::http::Timeout=30 \
       -o Acquire::https::Timeout=30 \
