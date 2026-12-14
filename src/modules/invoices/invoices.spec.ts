@@ -5,7 +5,7 @@ import type { AppSettingsService } from '../content/app-settings.service';
 import type { OrderRepository } from '../orders/repositories/order.repository';
 import type { SparePartRepository } from '../spare-parts/repositories/spare-part.repository';
 import { computeTotals, formatInvoiceNumber, jalaliYear, lineTotal } from './invoice.math';
-import { createInvoiceSchema, invoiceLineSchema } from './invoices.schemas';
+import { createInvoiceSchema, invoiceLineSchema, invoicePartySchema } from './invoices.schemas';
 import { InvoicesService } from './invoices.service';
 import type { InvoiceCounterRepository } from './repositories/invoice-counter.repository';
 import type { InvoiceRepository } from './repositories/invoice.repository';
@@ -226,5 +226,29 @@ describe('InvoicesService', () => {
     const pf = await svc.create(baseInput, ID('f'));
     expect((await svc.cancel(pf.id)).status).toBe('cancelled');
     await expect(svc.cancel(pf.id)).rejects.toBeInstanceOf(ConflictException);
+  });
+});
+
+describe('invoicePartySchema digits', () => {
+  it('accepts Persian/Arabic digits and normalizes them to Latin', () => {
+    const r = invoicePartySchema.safeParse({
+      name: 'خریدار',
+      nationalId: '۲۱۳۰۷۰۲۹۲۹',
+      mobile: '۰۹۱۲۱۲۳۴۵۶۷',
+      phone: '۰۱۱۴۴۲۳۳۱۳۰',
+      postalCode: '٤٦١٦١٦٩٥٥٢',
+    });
+    expect(r.success).toBe(true);
+    expect(r.success && r.data).toMatchObject({
+      nationalId: '2130702929',
+      mobile: '09121234567',
+      phone: '01144233130',
+      postalCode: '4616169552',
+    });
+  });
+
+  it('treats an empty code as absent but still rejects a malformed one', () => {
+    expect(invoicePartySchema.safeParse({ name: 'خریدار', postalCode: ' ' }).success).toBe(true);
+    expect(invoicePartySchema.safeParse({ name: 'خریدار', postalCode: '۱۲۳' }).success).toBe(false);
   });
 });

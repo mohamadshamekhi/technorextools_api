@@ -3,6 +3,17 @@ import { z } from 'zod';
 
 const objectIdSchema = z.string().length(24, 'شناسه نامعتبر است');
 const tomanSchema = z.coerce.number().int().min(0, 'مبلغ نمی‌تواند منفی باشد');
+/** Persian (۰-۹) / Arabic (٠-٩) digits → Latin, so a Persian keyboard passes the regexes. */
+export const toLatinDigits = (v: string): string =>
+  v.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16));
+
+/** Optional numeric-ish code: digits normalized, '' treated as absent. */
+const optDigits = (schema: z.ZodString) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' ? toLatinDigits(v).trim() || undefined : v),
+    schema.optional(),
+  );
+
 const optText = (max: number) =>
   z
     .string()
@@ -14,24 +25,12 @@ const optText = (max: number) =>
 export const invoicePartySchema = z.object({
   name: z.string().trim().min(2, 'نام خریدار الزامی است').max(120),
   companyName: optText(160),
-  nationalId: z
-    .string()
-    .trim()
-    .regex(/^\d{10,11}$/, 'کد/شناسه ملی باید ۱۰ یا ۱۱ رقم باشد')
-    .optional(),
-  economicCode: optText(20),
-  registrationNo: optText(20),
-  mobile: z
-    .string()
-    .trim()
-    .regex(/^09\d{9}$/, 'شماره موبایل نامعتبر است')
-    .optional(),
-  phone: optText(20),
-  postalCode: z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'کد پستی باید ۱۰ رقم باشد')
-    .optional(),
+  nationalId: optDigits(z.string().regex(/^\d{10,11}$/, 'کد/شناسه ملی باید ۱۰ یا ۱۱ رقم باشد')),
+  economicCode: optDigits(z.string().max(20)),
+  registrationNo: optDigits(z.string().max(20)),
+  mobile: optDigits(z.string().regex(/^09\d{9}$/, 'شماره موبایل نامعتبر است')),
+  phone: optDigits(z.string().max(20)),
+  postalCode: optDigits(z.string().regex(/^\d{10}$/, 'کد پستی باید ۱۰ رقم باشد')),
   address: optText(500),
 });
 export type InvoicePartyInput = z.infer<typeof invoicePartySchema>;
