@@ -70,6 +70,11 @@ async function main(): Promise<void> {
     referral_reward_points: '5000',
     abandoned_cart_hours: '24',
     site_title: 'فروشگاه ابزار',
+    // invoice footer (create-only — an admin's edit is never overwritten)
+    invoice_seller_name: 'تکنو رکس تولز',
+    invoice_seller_mobile: '09120207494',
+    invoice_seller_instagram: 'technorex',
+    invoice_seller_phone: '66752653',
   })) {
     await prisma.siteSetting.upsert({ where: { key }, update: {}, create: { key, value } });
   }

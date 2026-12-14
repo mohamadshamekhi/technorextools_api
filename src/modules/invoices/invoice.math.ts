@@ -1,6 +1,6 @@
 /** Pure invoice arithmetic and numbering — no I/O, unit-tested. All money is integer Toman. */
 
-/** VAT (مالیات بر ارزش افزوده) — always applied, snapshotted per invoice as `taxPercent`. */
+/** Default VAT (مالیات بر ارزش افزوده) percent; manual documents may override it (0 = no VAT). Snapshotted as `taxPercent`. */
 export const INVOICE_TAX_PERCENT = 10;
 
 export interface LineInput {
